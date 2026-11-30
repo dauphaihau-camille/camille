@@ -64,6 +64,7 @@ Useful local endpoints after startup:
 
 - API docs: `http://localhost:5100/docs`
 - OpenAPI JSON: `http://localhost:5100/docs/openapi.json`
+- Liveness: `http://localhost:5100/health/live`
 - Health: `http://localhost:5100/health`
 - Readiness: `http://localhost:5100/health/ready`
 - Queues: `http://localhost:5100/ops/queues`
