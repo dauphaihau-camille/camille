@@ -31,26 +31,26 @@
     {
       "id": "component",
       "type": "frontend",
-      "label": "Next.js component",
+      "label": "Next.js view",
       "sublabel": "workspace UI"
     },
     {
       "id": "query",
       "type": "frontend",
-      "label": "React Query hook",
+      "label": "Domain query",
       "sublabel": "useMyWorkspacesQuery"
     },
     {
       "id": "requests",
       "type": "frontend",
-      "label": "workspace.requests",
-      "sublabel": "listMyWorkspaces()"
+      "label": "Workspace API",
+      "sublabel": "listMyWorkspaces"
     },
     {
       "id": "client",
       "type": "frontend",
       "label": "apiClient",
-      "sublabel": "ky.create + afterResponse"
+      "sublabel": "ky client + 401"
     },
     {
       "id": "api",
@@ -67,13 +67,13 @@
     {
       "id": "controller",
       "type": "backend",
-      "label": "WorkspaceController",
-      "sublabel": "listMyWorkspaces + DTO"
+      "label": "Workspace ctrl",
+      "sublabel": "list + DTO"
     },
     {
       "id": "usecase",
       "type": "backend",
-      "label": "ListUserWorkspaces",
+      "label": "List workspaces",
       "sublabel": "use case"
     }
   ],
@@ -206,7 +206,7 @@
       "y": 700,
       "label": "401 on non-auth endpoint",
       "variant": "return",
-      "note": "auth/login, auth/refresh, auth/email/verify excluded"
+      "note": "auth endpoints excluded"
     },
     {
       "id": "refresh-session",
