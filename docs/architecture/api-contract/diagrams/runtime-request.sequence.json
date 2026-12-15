@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Runtime request path",
+    "locale": "en",
+    "output": "runtime-request.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "happy",
+        "label": "Happy path",
+        "focus": ["component", "query", "requests", "client", "api", "guard", "controller", "usecase"],
+        "note": "One authenticated workspace read: useMyWorkspacesQuery -> listMyWorkspaces() -> apiGet<ApiSuccess<'/v1/me/workspaces', 'get'>> -> apiClient -> GET /v1/me/workspaces."
+      },
+      {
+        "id": "auth-recovery",
+        "label": "Auth recovery branch",
+        "focus": ["client", "api"],
+        "note": "A 401 on any non-auth endpoint triggers one POST /v1/auth/refresh and a single retry marked by x-auth-refresh-retry."
+      },
+      {
+        "id": "error-branch",
+        "label": "Error branch",
+        "focus": ["client", "requests", "api"],
+        "note": "Every API error is an ApiErrorResponseDto envelope; getApiError reads it from the ky HTTPError and callers branch on code."
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "component",
+      "type": "frontend",
+      "label": "Next.js component",
+      "sublabel": "workspace UI"
+    },
+    {
+      "id": "query",
+      "type": "frontend",
+      "label": "React Query hook",
+      "sublabel": "useMyWorkspacesQuery"
+    },
+    {
+      "id": "requests",
+      "type": "frontend",
+      "label": "workspace.requests",
+      "sublabel": "listMyWorkspaces()"
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "apiClient",
+      "sublabel": "ky.create + afterResponse"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Nest API",
+      "sublabel": "/v1 global prefix"
+    },
+    {
+      "id": "guard",
+      "type": "security",
+      "label": "Auth guards",
+      "sublabel": "JWT + permissions"
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "label": "WorkspaceController",
+      "sublabel": "listMyWorkspaces + DTO"
+    },
+    {
+      "id": "usecase",
+      "type": "backend",
+      "label": "ListUserWorkspaces",
+      "sublabel": "use case"
+    }
+  ],
+  "segments": [
+    { "from": 145, "to": 680, "label": "Happy path" },
+    { "from": 685, "to": 925, "label": "Auth recovery branch" },
+    { "from": 930, "to": 1070, "label": "Error branch" }
+  ],
+  "messages": [
+    {
+      "id": "call-query",
+      "from": "component",
+      "to": "query",
+      "y": 165,
+      "label": "call useMyWorkspacesQuery()",
+      "variant": "default"
+    },
+    {
+      "id": "call-requests",
+      "from": "query",
+      "to": "requests",
+      "y": 193,
+      "label": "queryFn listMyWorkspaces()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "call-client",
+      "from": "requests",
+      "to": "client",
+      "y": 221,
+      "label": "apiGet<ApiSuccess<'/v1/me/workspaces', 'get'>>('me/workspaces')",
+      "variant": "emphasis",
+      "note": "literal path; contract-typed shape"
+    },
+    {
+      "id": "http-get",
+      "from": "client",
+      "to": "api",
+      "y": 279,
+      "label": "GET {apiBaseUrl}/v1/me/workspaces",
+      "variant": "emphasis",
+      "note": "credentials: include; HttpOnly cookies"
+    },
+    {
+      "id": "verify-auth",
+      "from": "api",
+      "to": "guard",
+      "y": 337,
+      "label": "JwtAuthGuard -> PermissionsGuard",
+      "variant": "security"
+    },
+    {
+      "id": "auth-ok",
+      "from": "guard",
+      "to": "api",
+      "y": 365,
+      "label": "actor + permissions ok",
+      "variant": "return"
+    },
+    {
+      "id": "dispatch-controller",
+      "from": "api",
+      "to": "controller",
+      "y": 393,
+      "label": "WorkspaceController.listMyWorkspaces()",
+      "variant": "default"
+    },
+    {
+      "id": "execute-usecase",
+      "from": "controller",
+      "to": "usecase",
+      "y": 451,
+      "label": "ListUserWorkspacesUseCase.execute()",
+      "variant": "emphasis"
+    },
+    {
+      "id": "usecase-result",
+      "from": "usecase",
+      "to": "controller",
+      "y": 479,
+      "label": "Workspace[]",
+      "variant": "return"
+    },
+    {
+      "id": "map-dto",
+      "from": "controller",
+      "to": "api",
+      "y": 507,
+      "label": "WorkspaceResponseDto.fromWorkspace()",
+      "variant": "default",
+      "note": "DTO JSON mapping"
+    },
+    {
+      "id": "http-200",
+      "from": "api",
+      "to": "client",
+      "y": 565,
+      "label": "200 WorkspaceResponseDto[] JSON",
+      "variant": "return"
+    },
+    {
+      "id": "typed-response",
+      "from": "client",
+      "to": "requests",
+      "y": 593,
+      "label": "typed response",
+      "variant": "return"
+    },
+    {
+      "id": "parse-response",
+      "from": "requests",
+      "to": "query",
+      "y": 621,
+      "label": "workspaceListSchema.parse(response)",
+      "variant": "emphasis",
+      "note": "Zod validates at runtime"
+    },
+    {
+      "id": "query-data",
+      "from": "query",
+      "to": "component",
+      "y": 649,
+      "label": "workspaces data",
+      "variant": "return"
+    },
+    {
+      "id": "http-401-recoverable",
+      "from": "api",
+      "to": "client",
+      "y": 700,
+      "label": "401 on non-auth endpoint",
+      "variant": "return",
+      "note": "auth/login, auth/refresh, auth/email/verify excluded"
+    },
+    {
+      "id": "refresh-session",
+      "from": "client",
+      "to": "api",
+      "y": 758,
+      "label": "POST /v1/auth/refresh",
+      "variant": "emphasis",
+      "note": "credentials: include"
+    },
+    {
+      "id": "refresh-rotated",
+      "from": "api",
+      "to": "client",
+      "y": 816,
+      "label": "success + rotated Set-Cookie pair",
+      "variant": "return"
+    },
+    {
+      "id": "retry-once",
+      "from": "client",
+      "to": "api",
+      "y": 844,
+      "label": "replay original request once",
+      "variant": "emphasis",
+      "note": "x-auth-refresh-retry: 1 prevents loops"
+    },
+    {
+      "id": "retry-response",
+      "from": "api",
+      "to": "client",
+      "y": 902,
+      "label": "response after retry",
+      "variant": "return"
+    },
+    {
+      "id": "error-envelope",
+      "from": "api",
+      "to": "client",
+      "y": 950,
+      "label": "4xx/5xx ApiErrorResponseDto envelope",
+      "variant": "security",
+      "note": "{ status_code, code, message, request_id?, details? }"
+    },
+    {
+      "id": "throw-http-error",
+      "from": "client",
+      "to": "requests",
+      "y": 1008,
+      "label": "ky HTTPError with parsed body",
+      "variant": "return",
+      "note": "getApiError(error) branches on code, not status"
+    }
+  ],
+  "activations": [
+    { "participant": "component", "from": 158, "to": 655, "type": "frontend" },
+    { "participant": "query", "from": 162, "to": 655, "type": "frontend" },
+    { "participant": "requests", "from": 190, "to": 629, "type": "frontend" },
+    { "participant": "client", "from": 215, "to": 1050, "type": "frontend" },
+    { "participant": "api", "from": 272, "to": 1030, "type": "backend" },
+    { "participant": "guard", "from": 331, "to": 373, "type": "security" },
+    { "participant": "controller", "from": 387, "to": 515, "type": "backend" },
+    { "participant": "usecase", "from": 444, "to": 488, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Transport facts",
+      "items": [
+        "Domain calls pass the contract response and request body types from `packages/shared/src/api/contracts` (`ApiSuccess`, `ApiRequestBody`) with a literal path string; the compiler checks shapes, not route existence",
+        "`apiClient` is a `ky.create` instance; `apiGet`/`apiPost`/`apiPatch`/`apiDelete` apply `apiBaseUrl` and send HttpOnly cookies with `credentials: include`",
+        "Zod schemas still own runtime parsing; contract types describe the wire shape"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Auth recovery branch",
+      "items": [
+        "A 401 triggers one `POST /auth/refresh` unless the request path ends in `/auth/login`, `/auth/refresh`, or `/auth/email/verify`",
+        "A successful refresh replays the original request once with `x-auth-refresh-retry: 1`; a second 401 returns the response",
+        "A failed refresh calls `onUnauthorized` and returns the original 401 response"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Error branch",
+      "items": [
+        "Every API error uses the `ApiErrorResponseDto` envelope: `status_code`, `code`, `message`, optional `request_id` and `details`",
+        "`getApiError(error)` guards the envelope with `isApiError` and reads it from `ky`'s `HTTPError.data`",
+        "Callers branch on `code`; HTTP status is only the fallback when the body is not an envelope"
+      ]
+    }
+  ]
+}
