@@ -62,7 +62,7 @@ For deeper implementation details, see the frontend and backend capability inven
 
 ## Workspace Structure
 
-This repository is the parent workspace for the Camille project. The application code lives in separate Git submodules so each app keeps its own history and remote repository.
+This repository is the parent workspace for the Camille project. The application code lives in its own repositories, cloned into `apps/` as independent Git checkouts, so each app keeps its own history and remote repository.
 
 - Parent workspace: [dauphaihau-camille/camille](https://github.com/dauphaihau-camille/camille)
 - Frontend app: [apps/web](apps/web) - [dauphaihau-camille/web](https://github.com/dauphaihau-camille/web)
@@ -97,10 +97,12 @@ This repository is the parent workspace for the Camille project. The application
 ## Setup
 
 ```bash
-git clone --branch production --recurse-submodules git@github.com:dauphaihau-camille/camille.git
+git clone --branch production git@github.com:dauphaihau-camille/camille.git
 cd camille
-git submodule update --init --recursive
+./scripts/clone-apps
 ```
+
+`./scripts/clone-apps` clones `apps/api` and `apps/web` as independent Git checkouts on their default branches.
 
 - [Local setup](./docs/local-setup.md) - install dependencies, seed demo data, and run the API, worker, app, and marketing site locally.
 

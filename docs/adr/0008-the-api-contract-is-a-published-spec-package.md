@@ -41,7 +41,7 @@ These checks are gates, not advisories. A stale document, a stale declaration fi
 - The error envelope is modelled separately from success schemas. Controllers declare success responses; the shared failure shape is described once, so every endpoint reports errors the same way.
 - The bump policy is mechanical, so version numbers carry information: consumers can read a major bump as a breaking change rather than guessing from release notes.
 - Shape mismatches become compile errors in the web build instead of runtime failures in the browser.
-- In the superproject both repositories are checked out at once, so the web type check reads the API's committed document when the package is not installed and the pinned package once it is. Both paths must produce the same declaration file, which the freshness checks enforce.
+- In the root workspace both repositories are checked out at once, so the web type check reads the API's committed document when the package is not installed and the pinned package once it is. Both paths must produce the same declaration file, which the freshness checks enforce.
 
 ## Alternatives Considered
 

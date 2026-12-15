@@ -37,8 +37,8 @@ run_spec() {
 
 run_api_types() {
   cd "$ROOT_DIR/apps/web"
-  # Before the contract package is published (and in the superproject, where
-  # both submodules are checked out), verify the committed types against the
+  # Before the contract package is published (and in the root workspace, where
+  # both apps are checked out), verify the committed types against the
   # API's committed spec. Once the package is installed, the check uses the
   # pinned published contract instead.
   if [ -d node_modules/@dauphaihau-camille/api-spec ]; then

@@ -4,19 +4,23 @@ Use this guide to run Camille on a local machine with seeded demo data.
 
 ## Prerequisites
 
-- Git with submodule support
+- Git 2.x
 - Docker and Docker Compose
 - `just`
 - Node.js `22.x` and PNPM `9.x` for the API
 - Node.js `20.19.0` and Bun `1.3.4` for the web workspace
 
-## Clone And Submodules
+## Clone The Workspace
 
 ```bash
-git clone --branch production --recurse-submodules git@github.com:dauphaihau-camille/camille.git
+git clone --branch production git@github.com:dauphaihau-camille/camille.git
 cd camille
-git submodule update --init --recursive
+./scripts/clone-apps
 ```
+
+`apps/api` and `apps/web` are independent Git checkouts ignored by the parent
+workspace and cloned on their default branches; rerun `./scripts/clone-apps` to
+fast-forward them when they are clean. Commit and pull inside each app directory.
 
 ## Local URLs
 

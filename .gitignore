@@ -3,3 +3,7 @@
 .idea
 
 .conversations
+
+# Independent app checkouts (own git repositories, cloned via scripts/clone-apps)
+apps/api/
+apps/web/
