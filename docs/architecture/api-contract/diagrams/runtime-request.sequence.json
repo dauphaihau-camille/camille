@@ -249,7 +249,7 @@
       "y": 950,
       "label": "4xx/5xx ApiErrorResponseDto envelope",
       "variant": "security",
-      "note": "{ status_code, code, message, request_id?, details? }"
+      "note": "status_code, code, message"
     },
     {
       "id": "throw-http-error",
