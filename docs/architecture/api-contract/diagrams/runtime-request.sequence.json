@@ -11,19 +11,19 @@
         "id": "happy",
         "label": "Happy path",
         "focus": ["component", "query", "requests", "client", "api", "guard", "controller", "usecase"],
-        "note": "One authenticated workspace read: useMyWorkspacesQuery -> listMyWorkspaces() -> apiGet<ApiSuccess<'/v1/me/workspaces', 'get'>> -> apiClient -> GET /v1/me/workspaces."
+        "note": "Authenticated read: useMyWorkspacesQuery -> listMyWorkspaces -> apiGet -> apiClient -> GET /v1/me/workspaces."
       },
       {
         "id": "auth-recovery",
         "label": "Auth recovery branch",
         "focus": ["client", "api"],
-        "note": "A 401 on any non-auth endpoint triggers one POST /v1/auth/refresh and a single retry marked by x-auth-refresh-retry."
+        "note": "A 401 on non-auth endpoints triggers one POST /v1/auth/refresh and a single retry via x-auth-refresh-retry."
       },
       {
         "id": "error-branch",
         "label": "Error branch",
         "focus": ["client", "requests", "api"],
-        "note": "Every API error is an ApiErrorResponseDto envelope; getApiError reads it from the ky HTTPError and callers branch on code."
+        "note": "API errors use ApiErrorResponseDto; getApiError reads it from ky HTTPError and callers branch on code."
       }
     ]
   },
