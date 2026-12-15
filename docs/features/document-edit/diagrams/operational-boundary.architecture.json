@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Operational Boundary",
+    "output": "operational-boundary.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "client_a", "type": "external", "label": "Client Socket A", "sublabel": "API instance A connection" },
+    { "id": "client_b", "type": "external", "label": "Client Socket B", "sublabel": "API instance B connection" },
+    { "id": "room_a", "type": "messagebus", "label": "Document Room A", "sublabel": "process-local Socket.IO room" },
+    { "id": "ydoc_a", "type": "backend", "label": "Active Y.Doc A", "sublabel": "process-local server document" },
+    { "id": "room_b", "type": "messagebus", "label": "Document Room B", "sublabel": "process-local Socket.IO room" },
+    { "id": "ydoc_b", "type": "backend", "label": "Active Y.Doc B", "sublabel": "process-local server document" },
+    { "id": "pubsub", "type": "messagebus", "label": "Redis Pub/Sub Adapter", "sublabel": "Socket.IO Redis adapter or equivalent", "tag": "required for multi-instance" },
+    { "id": "postgres", "type": "database", "label": "PostgreSQL", "sublabel": "Yjs update log + snapshots", "tag": "durable source" },
+    { "id": "reconnect", "type": "backend", "label": "Reconnect Synchronization", "sublabel": "state-vector catch-up", "tag": "converges missed updates" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "API Instance A · process-local state", "wraps": ["room_a", "ydoc_a"] },
+    { "kind": "region", "label": "API Instance B · process-local state", "wraps": ["room_b", "ydoc_b"] }
+  ],
+  "connections": [
+    { "id": "client-a-join", "from": "client_a", "to": "room_a", "label": "socket connection", "variant": "emphasis" },
+    { "id": "client-b-join", "from": "client_b", "to": "room_b", "label": "socket connection", "variant": "emphasis" },
+    { "id": "room-a-apply", "from": "room_a", "to": "ydoc_a", "label": "apply update" },
+    { "id": "room-b-apply", "from": "room_b", "to": "ydoc_b", "label": "apply update" },
+    { "id": "ydoc-a-persist", "from": "ydoc_a", "to": "postgres", "label": "append updates + compact snapshots", "variant": "emphasis" },
+    { "id": "ydoc-b-persist", "from": "ydoc_b", "to": "postgres", "label": "append updates + compact snapshots", "variant": "emphasis" },
+    { "id": "room-a-fanout", "from": "room_a", "to": "pubsub", "label": "publish live update", "variant": "dashed" },
+    { "id": "pubsub-room-b", "from": "pubsub", "to": "room_b", "label": "deliver cross-instance broadcast", "variant": "dashed" },
+    { "id": "postgres-reconnect", "from": "postgres", "to": "reconnect", "label": "state vectors + missing updates", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Process-Local State",
+      "items": [
+        "Active server Y.Docs live inside each API process",
+        "Socket.IO document rooms are process-local",
+        "Single-instance deployment can rely on process-local room fanout"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Durable Source",
+      "items": [
+        "PostgreSQL update sequencing is the durable source for reconnect synchronization",
+        "Missed live broadcasts still converge on reconnect through PostgreSQL-backed state-vector synchronization"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Multi-Instance Requirement",
+      "items": [
+        "Multi-instance API deployment requires a Socket.IO Redis adapter or equivalent pub/sub for live cross-instance broadcasts",
+        "Without cross-instance pub/sub, clients on different API instances may miss live broadcasts",
+        "Pub/sub is an operational requirement before multi-instance live collaboration is production-ready"
+      ]
+    }
+  ]
+}

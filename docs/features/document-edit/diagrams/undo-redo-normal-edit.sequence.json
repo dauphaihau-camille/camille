@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Normal Edit Undo And Redo",
+    "output": "undo-redo-normal-edit.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "local edits" },
+    { "id": "titleSurface", "type": "frontend", "label": "Title Surface", "sublabel": "meta.title" },
+    { "id": "bodyEditor", "type": "frontend", "label": "Body Editor", "sublabel": "body fragment" },
+    { "id": "controller", "type": "frontend", "label": "Undo Shortcuts", "sublabel": "session controller" },
+    { "id": "undoManager", "type": "database", "label": "Undo Manager", "sublabel": "local stack" },
+    { "id": "sharedDoc", "type": "backend", "label": "Y.Doc", "sublabel": "shared state" },
+    { "id": "sync", "type": "messagebus", "label": "Sync Layer", "sublabel": "persist + broadcast" },
+    { "id": "collabApi", "type": "backend", "label": "Collab API", "sublabel": "server projections" }
+  ],
+  "messages": [
+    { "id": "type-title", "from": "user", "to": "titleSurface", "y": 160, "label": "type title", "variant": "default" },
+    { "id": "transact-title", "from": "titleSurface", "to": "sharedDoc", "y": 190, "label": "transact meta.title (local origin)", "variant": "emphasis" },
+    { "id": "capture-title", "from": "sharedDoc", "to": "undoManager", "y": 220, "label": "capture eligible local txn", "variant": "default" },
+    { "id": "emit-title-update", "from": "sharedDoc", "to": "sync", "y": 250, "label": "emit ordinary Yjs update", "variant": "default" },
+
+    { "id": "edit-body", "from": "user", "to": "bodyEditor", "y": 300, "label": "type, format, insert, delete", "variant": "default" },
+    { "id": "transact-body", "from": "bodyEditor", "to": "sharedDoc", "y": 330, "label": "transact body fragment", "variant": "emphasis" },
+    { "id": "capture-body", "from": "sharedDoc", "to": "undoManager", "y": 360, "label": "capture eligible local txn", "variant": "default" },
+    { "id": "emit-body-update", "from": "sharedDoc", "to": "sync", "y": 390, "label": "emit ordinary Yjs update", "variant": "default" },
+
+    { "id": "press-shortcut", "from": "user", "to": "controller", "y": 445, "label": "Cmd/Ctrl+Z or redo shortcut", "variant": "default" },
+    { "id": "resolve-entry", "from": "controller", "to": "undoManager", "y": 475, "label": "resolve top stack item", "variant": "emphasis" },
+    { "id": "apply-stack", "from": "undoManager", "to": "sharedDoc", "y": 505, "label": "undo() or redo() without metadata", "variant": "emphasis" },
+    { "id": "emit-replay-update", "from": "sharedDoc", "to": "sync", "y": 535, "label": "emit ordinary Yjs update", "variant": "default" },
+    { "id": "send-update", "from": "sync", "to": "collabApi", "y": 565, "label": "send update when connected", "variant": "dashed", "note": "server projections refresh REST title, content JSON, search, publish, and navigation" }
+  ],
+  "activations": [
+    { "participant": "titleSurface", "from": 155, "to": 228, "type": "frontend" },
+    { "participant": "bodyEditor", "from": 295, "to": 368, "type": "frontend" },
+    { "participant": "controller", "from": 440, "to": 483, "type": "frontend" },
+    { "participant": "undoManager", "from": 215, "to": 230, "type": "database" },
+    { "participant": "undoManager", "from": 355, "to": 370, "type": "database" },
+    { "participant": "undoManager", "from": 470, "to": 513, "type": "database" },
+    { "participant": "sharedDoc", "from": 185, "to": 260, "type": "backend" },
+    { "participant": "sharedDoc", "from": 325, "to": 400, "type": "backend" },
+    { "participant": "sharedDoc", "from": 500, "to": 545, "type": "backend" },
+    { "participant": "sync", "from": 245, "to": 262, "type": "messagebus" },
+    { "participant": "sync", "from": 385, "to": 402, "type": "messagebus" },
+    { "participant": "sync", "from": 530, "to": 575, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Eligible Local Origins",
+      "items": [
+        "Title edits transact against meta.title with the local edit origin",
+        "Body edits transact into the collaborative body fragment",
+        "Yjs UndoManager captures only eligible local transactions"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Excluded And Quiet Paths",
+      "items": [
+        "Remote, socket, broadcast, initialization, and system sync origins stay off the local undo stack",
+        "Shortcuts run only in an editable session with focus in the title or body surface",
+        "Empty stacks, read-only sessions, archived documents, and unrelated focus targets are quiet"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Ordinary Collaborative Replay",
+      "items": [
+        "Entries without command metadata call Yjs UndoManager undo() or redo() directly",
+        "The result is an ordinary Yjs update persisted locally, broadcast to sibling tabs, and sent to the API when connected",
+        "Collaborators see the change without recording the original user's local history"
+      ]
+    }
+  ]
+}

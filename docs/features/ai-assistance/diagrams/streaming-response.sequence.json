@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Streaming Response",
+    "locale": "en",
+    "output": "streaming-response.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Workspace Member", "sublabel": "actor", "icon": "person" },
+    { "id": "panel", "type": "frontend", "label": "AI Chat Panel", "sublabel": "incremental block view" },
+    { "id": "api", "type": "backend", "label": "AI Chat API", "sublabel": "turn stream handler" },
+    { "id": "provider", "type": "external", "label": "LLM Provider", "sublabel": "raw stream" },
+    { "id": "store", "type": "database", "label": "Conversation Store", "sublabel": "persisted turns" },
+    { "id": "billing", "type": "backend", "label": "Subscription Plans", "sublabel": "reservation consumption" }
+  ],
+  "segments": [
+    { "from": 146, "to": 200, "label": "Turn start" },
+    { "from": 204, "to": 312, "label": "Streaming delivery" },
+    { "from": 318, "to": 422, "label": "Persist + settle" }
+  ],
+  "messages": [
+    { "id": "sr-submit", "from": "member", "to": "panel", "y": 160, "label": "Submit chat or summarize action", "variant": "default" },
+    { "id": "sr-start", "from": "panel", "to": "api", "y": 188, "label": "Start AI Chat Turn", "variant": "emphasis" },
+    { "id": "sr-generate", "from": "api", "to": "provider", "y": 216, "label": "Generate response", "variant": "emphasis" },
+    { "id": "sr-chunks", "from": "provider", "to": "api", "y": 244, "label": "Stream raw response chunks", "variant": "return" },
+    { "id": "sr-events", "from": "api", "to": "panel", "y": 272, "label": "Stream block_start / text_delta / block_end", "variant": "return" },
+    { "id": "sr-preview", "from": "panel", "to": "member", "y": 300, "label": "Render partial assistant block preview", "variant": "return" },
+    { "id": "sr-complete", "from": "provider", "to": "api", "y": 328, "label": "Completed output", "variant": "return" },
+    { "id": "sr-persist", "from": "api", "to": "store", "y": 356, "label": "Persist valid turn, assistant text, and block payload", "variant": "default" },
+    { "id": "sr-consume", "from": "api", "to": "billing", "y": 384, "label": "Consume reservation after persistence", "variant": "default" },
+    { "id": "sr-final", "from": "api", "to": "panel", "y": 412, "label": "Completed persisted assistant message with reconciled block payload", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "panel", "from": 154, "to": 418, "type": "frontend" },
+    { "participant": "api", "from": 182, "to": 394, "type": "backend" },
+    { "participant": "provider", "from": 210, "to": 334, "type": "external" },
+    { "participant": "store", "from": 350, "to": 362, "type": "database" },
+    { "participant": "billing", "from": 378, "to": 390, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Delivery, Not A Job",
+      "items": [
+        "Streaming is response delivery for an AI Chat Turn, not a background job",
+        "Structured blocks appear incrementally as block_start, text_delta, and block_end events",
+        "Pending response stays visually distinct from completed persisted assistant messages"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Preview Versus Completed",
+      "items": [
+        "Partial streaming block previews are visible but cannot be appended",
+        "Append uses the completed persisted response block payload; copy uses completed assistant text",
+        "Completed message carries the backend-reconciled block payload"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Failures And Trial Access",
+      "items": [
+        "Invalid generated output shows a retryable failure notice",
+        "Failed, canceled, or interrupted streams do not consume trial access unless a valid response was persisted",
+        "Reservation consumption happens only after persistence"
+      ]
+    }
+  ]
+}

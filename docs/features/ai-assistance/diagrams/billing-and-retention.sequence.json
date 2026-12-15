@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Billing And Retention",
+    "locale": "en",
+    "output": "billing-and-retention.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Workspace Member", "sublabel": "actor", "icon": "person" },
+    { "id": "api", "type": "backend", "label": "AI Chat API", "sublabel": "AI Chat Panel action handler" },
+    { "id": "billing", "type": "backend", "label": "Subscription Plans", "sublabel": "AI Response Gate" },
+    { "id": "provider", "type": "external", "label": "LLM Provider", "sublabel": "response generation" },
+    { "id": "store", "type": "database", "label": "Conversation Store", "sublabel": "chat turns + responses" },
+    { "id": "metadata", "type": "database", "label": "AI Transform Metadata", "sublabel": "operational metadata only" }
+  ],
+  "segments": [
+    { "from": 146, "to": 222, "label": "Gate + reservation" },
+    { "from": 228, "to": 278, "label": "Generation" },
+    { "from": 284, "to": 392, "label": "Persist + settle" }
+  ],
+  "messages": [
+    { "id": "br-submit", "from": "member", "to": "api", "y": 160, "label": "Submit AI Chat Panel Action", "variant": "default" },
+    { "id": "br-gate", "from": "api", "to": "billing", "y": 188, "label": "Check AI Response Gate", "variant": "emphasis" },
+    { "id": "br-reserve", "from": "billing", "to": "api", "y": 216, "label": "Reserve trial response or allow Business access", "variant": "return" },
+    { "id": "br-generate", "from": "api", "to": "provider", "y": 244, "label": "Generate response", "variant": "emphasis" },
+    { "id": "br-output", "from": "provider", "to": "api", "y": 272, "label": "Completed valid output", "variant": "return" },
+    { "id": "br-persist", "from": "api", "to": "store", "y": 300, "label": "Persist chat turn and assistant response", "variant": "default" },
+    { "id": "br-consume", "from": "api", "to": "billing", "y": 328, "label": "Consume reservation after persistence", "variant": "default" },
+    { "id": "br-metadata", "from": "api", "to": "metadata", "y": 356, "label": "Store operational metadata only", "variant": "default" },
+    { "id": "br-done", "from": "api", "to": "member", "y": 384, "label": "Completed response", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "api", "from": 154, "to": 390, "type": "backend" },
+    { "participant": "billing", "from": 182, "to": 222, "type": "backend" },
+    { "participant": "billing", "from": 322, "to": 334, "type": "backend" },
+    { "participant": "provider", "from": 238, "to": 278, "type": "external" },
+    { "participant": "store", "from": 294, "to": 306, "type": "database" },
+    { "participant": "metadata", "from": 350, "to": 362, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Trial Pool And Reservation",
+      "items": [
+        "Free Plan and Plus Plan use a workspace-owned shared trial pool",
+        "Initial trial allowance is 10 plus 5 per Billable Member",
+        "AI Response Gate reserves before provider generation; valid completed persisted responses consume one reservation; leaked reservations expire after 10 minutes"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "No Consumption On Non-Success",
+      "items": [
+        "Empty, size-limit, entitlement-denied, rate-limited, failed, invalid, canceled, and interrupted outcomes do not consume trial access",
+        "Operational rate limits are separate from Subscription Plans entitlements",
+        "Business Plan bypasses trial-pool consumption for ongoing AI access"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Retention Boundary",
+      "items": [
+        "Chat messages are product state",
+        "Raw source snapshots and unapplied draft text are not retained as hidden history",
+        "AI Transform Metadata stores operational metadata only"
+      ]
+    }
+  ]
+}

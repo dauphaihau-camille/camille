@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Document Context",
+    "locale": "en",
+    "output": "document-context.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Workspace Member", "sublabel": "actor", "icon": "person" },
+    { "id": "route", "type": "frontend", "label": "Document Route", "sublabel": "active document" },
+    { "id": "panel", "type": "frontend", "label": "AI Chat Panel", "sublabel": "attachment context" },
+    { "id": "api", "type": "backend", "label": "AI Chat API", "sublabel": "request handler" },
+    { "id": "access", "type": "security", "label": "Document Access", "sublabel": "membership + readability" },
+    { "id": "source", "type": "backend", "label": "AI Source Query", "sublabel": "source snapshot resolver" }
+  ],
+  "segments": [
+    { "from": 146, "to": 200, "label": "Explicit attachment" },
+    { "from": 204, "to": 336, "label": "Access recheck" },
+    { "from": 342, "to": 422, "label": "Source resolution" }
+  ],
+  "messages": [
+    { "id": "dc-register", "from": "route", "to": "panel", "y": 160, "label": "Register current document context", "variant": "default" },
+    { "id": "dc-badge", "from": "panel", "to": "member", "y": 188, "label": "Show removable document attachment", "variant": "return" },
+    { "id": "dc-submit", "from": "member", "to": "panel", "y": 216, "label": "Submit document-aware action", "variant": "default" },
+    { "id": "dc-request", "from": "panel", "to": "api", "y": 244, "label": "Request with explicit document attachments", "variant": "emphasis" },
+    { "id": "dc-membership", "from": "api", "to": "access", "y": 272, "label": "Recheck workspace membership", "variant": "security" },
+    { "id": "dc-read-check", "from": "api", "to": "access", "y": 300, "label": "Recheck readable access for each attachment", "variant": "security" },
+    { "id": "dc-access-ok", "from": "access", "to": "api", "y": 328, "label": "Access allowed", "variant": "return" },
+    { "id": "dc-snapshot", "from": "api", "to": "source", "y": 356, "label": "Resolve AI Transform Source Snapshot", "variant": "default" },
+    { "id": "dc-source-reply", "from": "source", "to": "api", "y": 384, "label": "Document title, body projection, snapshot token", "variant": "return" },
+    { "id": "dc-outcome", "from": "api", "to": "panel", "y": 412, "label": "Continue generation or return notice", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "route", "from": 154, "to": 166, "type": "frontend" },
+    { "participant": "panel", "from": 154, "to": 418, "type": "frontend" },
+    { "participant": "api", "from": 238, "to": 418, "type": "backend" },
+    { "participant": "access", "from": 266, "to": 334, "type": "security" },
+    { "participant": "source", "from": 350, "to": 390, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Explicit Attachment Context",
+      "items": [
+        "Active document becomes explicit attachment context, not workspace retrieval",
+        "Removing the attachment affects future turns only; earlier turns keep their original attachment records",
+        "Attachment badge exposes a clear remove control with an accessible name"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Server Resolves The Source",
+      "items": [
+        "Document Access rechecks workspace membership and readable access per attachment",
+        "AI Source Query resolves title and body projection; client-sent editor text is not the source of truth",
+        "Unsynced local edits are excluded until collaboration sync updates the projection"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Notices Before Provider",
+      "items": [
+        "Empty content and size-limit cases return notices before provider calls",
+        "Readable access lets workspace members use document-aware chat, but does not allow append"
+      ]
+    }
+  ]
+}

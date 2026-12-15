@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Canonical And Derived State",
+    "output": "canonical-and-derived-state.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    {
+      "label": "Durable Canonical"
+    },
+    {
+      "label": "Merged Document"
+    },
+    {
+      "label": "Canonical Fields"
+    },
+    {
+      "label": "Derived Projections"
+    },
+    {
+      "label": "Read Consumers"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "yjs_store",
+      "type": "database",
+      "label": "Yjs Snapshots + Log",
+      "sublabel": "durable canonical state",
+      "stage": 0,
+      "row": 1,
+      "tag": "PostgreSQL"
+    },
+    {
+      "id": "ydoc",
+      "type": "backend",
+      "label": "Canonical Y.Doc",
+      "sublabel": "merged collaborative state",
+      "stage": 1,
+      "row": 1,
+      "tag": "source of truth"
+    },
+    {
+      "id": "meta_title",
+      "type": "backend",
+      "label": "meta.title",
+      "sublabel": "canonical Document Title",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "body_fragment",
+      "type": "backend",
+      "label": "Body Fragment",
+      "sublabel": "canonical Document Body",
+      "stage": 2,
+      "row": 2
+    },
+    {
+      "id": "title_projection",
+      "type": "database",
+      "label": "documents.title",
+      "sublabel": "derived projection",
+      "stage": 3,
+      "row": 0
+    },
+    {
+      "id": "content_projection",
+      "type": "database",
+      "label": "content_json",
+      "sublabel": "documents.content_json projection",
+      "stage": 3,
+      "row": 2
+    },
+    {
+      "id": "nav_summaries",
+      "type": "frontend",
+      "label": "Navigation",
+      "sublabel": "read summaries",
+      "stage": 4,
+      "row": 0
+    },
+    {
+      "id": "rest_reads",
+      "type": "backend",
+      "label": "REST Reads",
+      "sublabel": "existing read path",
+      "stage": 4,
+      "row": 1
+    },
+    {
+      "id": "search_text",
+      "type": "backend",
+      "label": "Search Text",
+      "sublabel": "indexed projection",
+      "stage": 4,
+      "row": 2
+    },
+    {
+      "id": "publish_reads",
+      "type": "backend",
+      "label": "Publish Reads",
+      "sublabel": "publication path",
+      "stage": 4,
+      "row": 3
+    },
+    {
+      "id": "subdoc_refs",
+      "type": "backend",
+      "label": "Subdoc Refs",
+      "sublabel": "subdocument references",
+      "stage": 4,
+      "row": 4
+    }
+  ],
+  "flows": [
+    {
+      "id": "durable-updates",
+      "from": "yjs_store",
+      "to": "ydoc",
+      "label": "durable updates",
+      "classification": "canonical load",
+      "variant": "emphasis"
+    },
+    {
+      "id": "title-field",
+      "from": "ydoc",
+      "to": "meta_title",
+      "label": "title map",
+      "classification": "canonical field"
+    },
+    {
+      "id": "body-field",
+      "from": "ydoc",
+      "to": "body_fragment",
+      "label": "body fragment",
+      "classification": "canonical field"
+    },
+    {
+      "id": "project-title",
+      "from": "meta_title",
+      "to": "title_projection",
+      "label": "materialize title",
+      "classification": "derived projection"
+    },
+    {
+      "id": "project-content",
+      "from": "body_fragment",
+      "to": "content_projection",
+      "label": "materialize content JSON",
+      "classification": "derived projection"
+    },
+    {
+      "id": "title-nav",
+      "from": "title_projection",
+      "to": "nav_summaries",
+      "label": "navigation titles",
+      "classification": "read path",
+      "variant": "emphasis"
+    },
+    {
+      "id": "title-rest",
+      "from": "title_projection",
+      "to": "rest_reads",
+      "label": "document title",
+      "classification": "REST read"
+    },
+    {
+      "id": "content-rest",
+      "from": "content_projection",
+      "to": "rest_reads",
+      "label": "document content",
+      "classification": "REST read"
+    },
+    {
+      "id": "content-search",
+      "from": "content_projection",
+      "to": "search_text",
+      "label": "searchable text",
+      "classification": "derived index"
+    },
+    {
+      "id": "content-publish",
+      "from": "content_projection",
+      "to": "publish_reads",
+      "label": "published content",
+      "classification": "publication read"
+    },
+    {
+      "id": "content-refs",
+      "from": "content_projection",
+      "to": "subdoc_refs",
+      "label": "referenced ids",
+      "classification": "subdocument links"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Canonical State",
+      "items": [
+        "Yjs snapshots plus durable updates are the canonical document state",
+        "meta.title inside the Y.Doc is the canonical Document Title",
+        "The collaborative body fragment inside the Y.Doc is the canonical Document Body"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Derived Projections",
+      "items": [
+        "documents.title serves existing REST reads and navigation summaries",
+        "documents.content_json serves REST reads, search, publish, and navigation paths",
+        "Projection failure may lag derived state while the Y.Doc remains canonical"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Command Boundary",
+      "items": [
+        "REST updates reject content replacement after collaborative state exists",
+        "Archive state, permissions, hierarchy, and other metadata keep REST optimistic locking",
+        "Subdocument commands stay REST workflows; visible command effects commit into the Y.Doc so projections converge"
+      ]
+    }
+  ]
+}

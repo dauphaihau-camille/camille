@@ -1,0 +1,175 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Undo And Redo Session Boundaries",
+    "output": "undo-redo-session-boundaries.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "session",
+      "label": "Editing Session"
+    },
+    {
+      "id": "memory",
+      "label": "In-Memory History"
+    },
+    {
+      "id": "cleared",
+      "label": "Cleared Outcome",
+      "variant": "exception"
+    },
+    {
+      "id": "boundaries",
+      "label": "Session Boundaries",
+      "variant": "exception"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "editing_session",
+      "lane": "session",
+      "col": 0,
+      "type": "frontend",
+      "label": "Editing Session",
+      "sublabel": "browser-local, one document route"
+    },
+    {
+      "id": "undo_stack",
+      "lane": "memory",
+      "col": 0,
+      "type": "backend",
+      "label": "Undo Stack",
+      "sublabel": "in memory only"
+    },
+    {
+      "id": "redo_stack",
+      "lane": "memory",
+      "col": 1,
+      "type": "backend",
+      "label": "Redo Stack",
+      "sublabel": "in memory only"
+    },
+    {
+      "id": "command_metadata",
+      "lane": "memory",
+      "col": 2,
+      "type": "backend",
+      "label": "Command Undo Metadata",
+      "sublabel": "in memory only"
+    },
+    {
+      "id": "clear_session",
+      "lane": "cleared",
+      "col": 1,
+      "type": "security",
+      "label": "Clear Session History",
+      "sublabel": "undo stack, redo stack, metadata"
+    },
+    {
+      "id": "clear_redo",
+      "lane": "cleared",
+      "col": 5,
+      "type": "security",
+      "label": "Clear Redo Branch",
+      "sublabel": "history branched"
+    },
+    {
+      "id": "session_ends",
+      "lane": "boundaries",
+      "col": 1,
+      "type": "security",
+      "label": "Session Ends",
+      "sublabel": "route \u00b7 reload \u00b7 readiness \u00b7 permission \u00b7 archive"
+    },
+    {
+      "id": "new_edit_after_undo",
+      "lane": "boundaries",
+      "col": 5,
+      "type": "frontend",
+      "label": "New Edit After Undo",
+      "sublabel": "new edit branches history"
+    }
+  ],
+  "edges": [
+    {
+      "id": "session-undo",
+      "from": "editing_session",
+      "to": "undo_stack",
+      "label": "owns"
+    },
+    {
+      "id": "session-redo",
+      "from": "editing_session",
+      "to": "redo_stack",
+      "label": "owns"
+    },
+    {
+      "id": "session-metadata",
+      "from": "editing_session",
+      "to": "command_metadata",
+      "label": "owns"
+    },
+    {
+      "id": "undo-cleared",
+      "from": "undo_stack",
+      "to": "clear_session",
+      "toSide": "left"
+    },
+    {
+      "id": "redo-cleared",
+      "from": "redo_stack",
+      "to": "clear_session",
+      "toSide": "top"
+    },
+    {
+      "id": "metadata-cleared",
+      "from": "command_metadata",
+      "to": "clear_session",
+      "toSide": "right"
+    },
+    {
+      "id": "boundary-clears",
+      "from": "session_ends",
+      "to": "clear_session",
+      "toSide": "bottom",
+      "label": "clears session history"
+    },
+    {
+      "id": "branch-clears-redo",
+      "from": "new_edit_after_undo",
+      "to": "clear_redo",
+      "variant": "dashed",
+      "label": "discards redo stack"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "In-Memory Only",
+      "items": [
+        "Undo and redo history lives in memory for one browser-local Editing Session",
+        "Undo stack, redo stack, and command undo metadata are never persisted",
+        "Persisted Yjs state can recover document content but must not recover undo, redo, or command metadata"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Boundaries That Clear Session History",
+      "items": [
+        "Document route change or page reload / browser restart starts a new Editing Session",
+        "Lost collaboration readiness, lost edit permission, or an archived document ends editability and clears session history",
+        "A new document edit after undo branches history and clears the redo branch"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Independent Document State",
+      "items": [
+        "Yjs document content persists independently from local undo history",
+        "Clearing session history affects only browser-local undo, redo, and command metadata"
+      ]
+    }
+  ]
+}

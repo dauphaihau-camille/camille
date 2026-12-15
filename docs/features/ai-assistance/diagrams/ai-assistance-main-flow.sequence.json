@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "AI Assistance Main Flow",
+    "locale": "en",
+    "output": "ai-assistance-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "chat user", "icon": "person" },
+    { "id": "panel", "type": "frontend", "label": "AI Chat Panel", "sublabel": "chat + stream" },
+    { "id": "api", "type": "backend", "label": "AI Chat API", "sublabel": "turn orchestration" },
+    { "id": "access", "type": "security", "label": "Document Access", "sublabel": "access checks" },
+    { "id": "billing", "type": "backend", "label": "Billing", "sublabel": "Subscription Plans" },
+    { "id": "source", "type": "backend", "label": "AI Source Query", "sublabel": "snapshot resolver" },
+    { "id": "provider", "type": "external", "label": "LLM Provider", "sublabel": "stream generation" },
+    { "id": "store", "type": "database", "label": "Store", "sublabel": "Conversation Store" }
+  ],
+  "segments": [
+    { "from": 146, "to": 282, "label": "Access + reservation" },
+    { "from": 288, "to": 394, "label": "Resolve + generate" },
+    { "from": 398, "to": 506, "label": "Stream, persist, settle" }
+  ],
+  "messages": [
+    { "id": "mf-submit", "from": "member", "to": "panel", "y": 160, "label": "Submit chat or summarize action", "variant": "default" },
+    { "id": "mf-request", "from": "panel", "to": "api", "y": 188, "label": "Workspace/session request + explicit attachments", "variant": "emphasis" },
+    { "id": "mf-access-check", "from": "api", "to": "access", "y": 216, "label": "Recheck workspace + document access", "variant": "security" },
+    { "id": "mf-gate", "from": "api", "to": "billing", "y": 244, "label": "AI Response Gate", "variant": "default" },
+    { "id": "mf-gate-reply", "from": "billing", "to": "api", "y": 272, "label": "Reservation or entitlement denial", "variant": "return" },
+    { "id": "mf-source-resolve", "from": "api", "to": "source", "y": 300, "label": "Resolve source snapshot when document-aware", "variant": "default" },
+    { "id": "mf-source-reply", "from": "source", "to": "api", "y": 328, "label": "Title/body projection + snapshot token", "variant": "return" },
+    { "id": "mf-generate", "from": "api", "to": "provider", "y": 356, "label": "Generate response", "variant": "emphasis" },
+    { "id": "mf-raw-chunks", "from": "provider", "to": "api", "y": 384, "label": "Stream raw chunks", "variant": "return" },
+    { "id": "mf-stream-events", "from": "api", "to": "panel", "y": 412, "label": "Stream block_start / text_delta / block_end", "variant": "return" },
+    { "id": "mf-persist", "from": "api", "to": "store", "y": 440, "label": "Persist completed turn, text, and block payload", "variant": "default" },
+    { "id": "mf-consume", "from": "api", "to": "billing", "y": 468, "label": "Consume reservation after persistence", "variant": "default" },
+    { "id": "mf-completed", "from": "api", "to": "panel", "y": 496, "label": "Completed response state with reconciled block payload", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "panel", "from": 154, "to": 502, "type": "frontend" },
+    { "participant": "api", "from": 182, "to": 476, "type": "backend" },
+    { "participant": "access", "from": 210, "to": 222, "type": "security" },
+    { "participant": "billing", "from": 238, "to": 278, "type": "backend" },
+    { "participant": "billing", "from": 462, "to": 474, "type": "backend" },
+    { "participant": "source", "from": 294, "to": 334, "type": "backend" },
+    { "participant": "provider", "from": 350, "to": 390, "type": "external" },
+    { "participant": "store", "from": 434, "to": 446, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Access Before Generation",
+      "items": [
+        "Workspace membership is rechecked for every request",
+        "Each explicit AI Document Attachment needs readable access",
+        "Only workspace members can use Workspace AI Chat"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Server-Owned Context",
+      "items": [
+        "AI Source Query resolves the source snapshot instead of trusting editor text",
+        "Empty-content and direct-context size limits are enforced before the provider call",
+        "Free Plan and Plus Plan trial access reserve before generation; Business Plan bypasses trial-pool consumption"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Persist Then Settle",
+      "items": [
+        "Only valid completed responses persist turns, assistant text, and reconciled block payloads",
+        "Reservation converts to consumption after the completed persisted state",
+        "First successful response in a session can title the conversation; panel groups sessions by recent activity"
+      ]
+    }
+  ]
+}
