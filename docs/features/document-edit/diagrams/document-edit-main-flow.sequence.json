@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Document Edit Main Flow",
+    "output": "document-edit-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "browser session" },
+    { "id": "session", "type": "frontend", "label": "Edit Session", "sublabel": "route Y.Doc" },
+    { "id": "idb", "type": "database", "label": "y-indexeddb", "sublabel": "cached updates" },
+    { "id": "tabs", "type": "messagebus", "label": "Local Tabs", "sublabel": "BroadcastChannel" },
+    { "id": "gateway", "type": "backend", "label": "Gateway", "sublabel": "Socket.IO room" },
+    { "id": "service", "type": "backend", "label": "Collab API", "sublabel": "Y.Doc pipeline" },
+    { "id": "postgres", "type": "database", "label": "PostgreSQL", "sublabel": "log + projections" },
+    { "id": "peers", "type": "messagebus", "label": "Document Room", "sublabel": "other sockets" }
+  ],
+  "segments": [
+    { "from": 142, "to": 570, "label": "Open + state sync" },
+    { "from": 580, "to": 820, "label": "Local edit + fan-out" },
+    { "from": 828, "to": 1085, "label": "Persist + project + broadcast" }
+  ],
+  "messages": [
+    {
+      "id": "open-doc",
+      "from": "member",
+      "to": "session",
+      "y": 160,
+      "label": "open document for editing",
+      "variant": "emphasis",
+      "note": "One Y.Doc; binds editor"
+    },
+    { "id": "apply-cache", "from": "idb", "to": "session", "y": 225, "label": "apply cached Yjs updates", "variant": "return" },
+    { "id": "open-channel", "from": "session", "to": "tabs", "y": 255, "label": "join document channel" },
+    { "id": "connect-socket", "from": "session", "to": "gateway", "y": 285, "label": "connect /collaboration", "note": "HTTP-only access cookie" },
+    {
+      "id": "join-room",
+      "from": "gateway",
+      "to": "service",
+      "y": 345,
+      "label": "join document:{documentId}",
+      "note": "Check membership + access first"
+    },
+    {
+      "id": "send-vector",
+      "from": "session",
+      "to": "service",
+      "y": 405,
+      "label": "send browser state vector",
+      "variant": "emphasis",
+      "note": "Load snapshot/log; first init converts content_json + seeds title"
+    },
+    { "id": "return-missing", "from": "service", "to": "session", "y": 515, "label": "server state vector + missing updates", "variant": "return" },
+    { "id": "send-offline", "from": "session", "to": "service", "y": 550, "label": "send offline updates missing on server", "variant": "emphasis" },
+    {
+      "id": "edit-document",
+      "from": "member",
+      "to": "session",
+      "y": 625,
+      "label": "edit title or body",
+      "variant": "emphasis",
+      "note": "meta.title + body; no initial content"
+    },
+    { "id": "persist-local", "from": "session", "to": "idb", "y": 700, "label": "persist binary update", "variant": "dashed" },
+    { "id": "broadcast-tabs", "from": "session", "to": "tabs", "y": 735, "label": "broadcast with local origin", "variant": "dashed" },
+    { "id": "send-update", "from": "session", "to": "gateway", "y": 770, "label": "send Yjs update", "variant": "emphasis" },
+    { "id": "accept-update", "from": "gateway", "to": "service", "y": 805, "label": "accept update" },
+    {
+      "id": "append-log",
+      "from": "service",
+      "to": "postgres",
+      "y": 840,
+      "label": "apply + append update + sequence + SHA-256",
+      "variant": "emphasis",
+      "note": "Active server Y.Doc; SHA-256 dedup"
+    },
+    {
+      "id": "materialize",
+      "from": "service",
+      "to": "postgres",
+      "y": 910,
+      "label": "materialize title, body JSON, search, publish, refs",
+      "variant": "emphasis"
+    },
+    { "id": "accepted-return", "from": "service", "to": "gateway", "y": 950, "label": "persisted update accepted", "variant": "return" },
+    {
+      "id": "broadcast-room",
+      "from": "gateway",
+      "to": "peers",
+      "y": 985,
+      "label": "broadcast to other sockets",
+      "variant": "dashed",
+      "note": "After durable append + projection"
+    },
+    {
+      "id": "compact-snapshot",
+      "from": "service",
+      "to": "postgres",
+      "y": 1060,
+      "label": "compact snapshot every 100 updates",
+      "variant": "dashed",
+      "note": "Covered updates only; Y.Doc stays canonical"
+    }
+  ],
+  "activations": [
+    { "participant": "session", "from": 154, "to": 562, "type": "frontend" },
+    { "participant": "session", "from": 619, "to": 781, "type": "frontend" },
+    { "participant": "gateway", "from": 280, "to": 353, "type": "backend" },
+    { "participant": "gateway", "from": 765, "to": 995, "type": "backend" },
+    { "participant": "service", "from": 339, "to": 425, "type": "backend" },
+    { "participant": "service", "from": 399, "to": 565, "type": "backend" },
+    { "participant": "service", "from": 799, "to": 1078, "type": "backend" },
+    { "participant": "idb", "from": 219, "to": 231, "type": "database" },
+    { "participant": "postgres", "from": 834, "to": 846, "type": "database" },
+    { "participant": "postgres", "from": 904, "to": 916, "type": "database" },
+    { "participant": "postgres", "from": 1054, "to": 1066, "type": "database" },
+    { "participant": "peers", "from": 979, "to": 991, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "One Document-Scoped Y.Doc",
+      "items": [
+        "The route creates a single Y.Doc for title and body collaboration",
+        "y-indexeddb applies cached updates before or alongside remote sync",
+        "BroadcastChannel links tabs in the same browser profile"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "State Exchange",
+      "items": [
+        "Socket.IO connects to /collaboration with the HTTP-only access cookie",
+        "Workspace membership and document access are verified before joining the room",
+        "State vectors compute missing updates in both directions",
+        "content_json is converted and meta.title seeded only on first server init"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Persist Before Broadcast",
+      "items": [
+        "Accepted updates apply to the active server Y.Doc and append to PostgreSQL with sequence + SHA-256",
+        "Derived projections materialize title, content JSON, search, publish reads, and references",
+        "Broadcast waits for durable append and projection refresh",
+        "Every 100 updates stores a compact snapshot and removes only covered updates"
+      ]
+    }
+  ]
+}

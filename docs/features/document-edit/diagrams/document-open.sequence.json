@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Document Open",
+    "output": "document-open.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "browser session" },
+    { "id": "route", "type": "frontend", "label": "Edit Session", "sublabel": "route Y.Doc" },
+    { "id": "local", "type": "database", "label": "y-indexeddb", "sublabel": "cached updates" },
+    { "id": "channel", "type": "messagebus", "label": "Local Tabs", "sublabel": "BroadcastChannel" },
+    { "id": "socket", "type": "backend", "label": "Socket.IO", "sublabel": "client provider" },
+    { "id": "api", "type": "backend", "label": "Collab API", "sublabel": "access checks" },
+    { "id": "doc", "type": "backend", "label": "Server Y.Doc", "sublabel": "lazy init" },
+    { "id": "editor", "type": "frontend", "label": "Body Editor", "sublabel": "collab mode" }
+  ],
+  "segments": [
+    { "from": 148, "to": 245, "label": "Create session + local load" },
+    { "from": 252, "to": 400, "label": "Connect + authorize" },
+    { "from": 408, "to": 665, "label": "State-vector sync" }
+  ],
+  "messages": [
+    {
+      "id": "open-editing",
+      "from": "member",
+      "to": "route",
+      "y": 168,
+      "label": "open document for editing",
+      "variant": "emphasis",
+      "note": "One Y.Doc per route"
+    },
+    { "id": "apply-cache", "from": "local", "to": "route", "y": 228, "label": "apply cached Yjs updates", "variant": "return" },
+    { "id": "connect-channel", "from": "route", "to": "channel", "y": 262, "label": "connect document channel" },
+    {
+      "id": "connect-socket",
+      "from": "route",
+      "to": "socket",
+      "y": 298,
+      "label": "connect /collaboration",
+      "note": "HTTP-only access cookie"
+    },
+    {
+      "id": "join-room",
+      "from": "socket",
+      "to": "api",
+      "y": 355,
+      "label": "join document:{documentId}",
+      "note": "Verify membership + access first"
+    },
+    { "id": "send-vector", "from": "route", "to": "api", "y": 415, "label": "send browser state vector", "variant": "emphasis" },
+    {
+      "id": "load-doc",
+      "from": "api",
+      "to": "doc",
+      "y": 460,
+      "label": "load snapshot + update log",
+      "note": "First init: content_json -> meta.title"
+    },
+    { "id": "server-vector", "from": "api", "to": "route", "y": 548, "label": "server state vector + missing updates", "variant": "return" },
+    { "id": "send-missing", "from": "route", "to": "api", "y": 583, "label": "send updates missing from server", "variant": "emphasis" },
+    { "id": "apply-missing", "from": "api", "to": "doc", "y": 618, "label": "apply missing updates" },
+    {
+      "id": "bind-editor",
+      "from": "route",
+      "to": "editor",
+      "y": 656,
+      "label": "bind meta.title + body fragment",
+      "variant": "emphasis",
+      "note": "Collab editor gets no initial content"
+    }
+  ],
+  "activations": [
+    { "participant": "route", "from": 162, "to": 662, "type": "frontend" },
+    { "participant": "local", "from": 222, "to": 234, "type": "database" },
+    { "participant": "channel", "from": 256, "to": 268, "type": "messagebus" },
+    { "participant": "socket", "from": 292, "to": 300, "type": "backend" },
+    { "participant": "api", "from": 349, "to": 466, "type": "backend" },
+    { "participant": "api", "from": 542, "to": 624, "type": "backend" },
+    { "participant": "doc", "from": 454, "to": 466, "type": "backend" },
+    { "participant": "doc", "from": 612, "to": 624, "type": "backend" },
+    { "participant": "editor", "from": 650, "to": 662, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Session Bootstrap",
+      "items": [
+        "The editing session creates one document-scoped Y.Doc",
+        "y-indexeddb applies locally persisted updates before or alongside remote sync",
+        "BroadcastChannel connects tabs in the same browser profile for the document"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Authorization Boundary",
+      "items": [
+        "Socket.IO connects to /collaboration with the HTTP-only access cookie",
+        "API verifies workspace membership and document access before joining document:{documentId}",
+        "Existing JSON content is converted only during first collaborative initialization"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Lazy Server State",
+      "items": [
+        "Server loads a snapshot + update log, or initializes lazily from content_json",
+        "First initialization seeds meta.title from documents.title",
+        "Client and server exchange state vectors to send only missing updates",
+        "The body editor mounts in collaboration mode with no separate initial content"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Offline And Recovery",
+    "output": "offline-and-recovery.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "offline editor" },
+    { "id": "route", "type": "frontend", "label": "Edit Session", "sublabel": "route Y.Doc" },
+    { "id": "local", "type": "database", "label": "y-indexeddb", "sublabel": "cached updates" },
+    { "id": "doc", "type": "backend", "label": "Browser Y.Doc", "sublabel": "local state" },
+    { "id": "api", "type": "backend", "label": "Collab API", "sublabel": "vector sync" }
+  ],
+  "segments": [
+    { "from": 148, "to": 338, "label": "Offline local editing" },
+    { "from": 346, "to": 530, "label": "Reconnect reconciliation" }
+  ],
+  "messages": [
+    {
+      "id": "open-cached",
+      "from": "member",
+      "to": "route",
+      "y": 165,
+      "label": "open cached document offline",
+      "variant": "emphasis",
+      "note": "Cached doc opens and stays editable offline"
+    },
+    { "id": "apply-updates", "from": "local", "to": "doc", "y": 225, "label": "apply persisted Yjs updates", "variant": "return" },
+    { "id": "edit-offline", "from": "member", "to": "doc", "y": 265, "label": "edit title or body locally", "variant": "emphasis" },
+    {
+      "id": "store-updates",
+      "from": "doc",
+      "to": "local",
+      "y": 305,
+      "label": "store new Yjs updates",
+      "variant": "dashed",
+      "note": "Store Yjs updates, not JSON drafts"
+    },
+    {
+      "id": "reconnect-vector",
+      "from": "route",
+      "to": "api",
+      "y": 360,
+      "label": "reconnect + send state vector",
+      "variant": "emphasis",
+      "note": "Transfer only missing updates each way"
+    },
+    { "id": "server-missing", "from": "api", "to": "route", "y": 420, "label": "send server-missing updates", "variant": "return" },
+    { "id": "client-missing", "from": "route", "to": "api", "y": 460, "label": "send client updates missing on server", "variant": "emphasis" },
+    {
+      "id": "accept-or-reject",
+      "from": "api",
+      "to": "route",
+      "y": 500,
+      "label": "accept persisted or reject unauthorized",
+      "variant": "return",
+      "note": "Permission recheck may reject cached edits"
+    }
+  ],
+  "activations": [
+    { "participant": "route", "from": 159, "to": 174, "type": "frontend" },
+    { "participant": "route", "from": 354, "to": 466, "type": "frontend" },
+    { "participant": "local", "from": 219, "to": 231, "type": "database" },
+    { "participant": "local", "from": 299, "to": 311, "type": "database" },
+    { "participant": "doc", "from": 219, "to": 272, "type": "backend" },
+    { "participant": "api", "from": 354, "to": 512, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Offline-Capable Editing",
+      "items": [
+        "IndexedDB stores Yjs updates, not a replaceable JSON recovery draft",
+        "A cached collaborative document opens without the API and remains editable offline",
+        "Recovery prompts and latest-wins content saves are disabled for collaborative documents"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Reconnect Convergence",
+      "items": [
+        "State vectors transfer only updates missing in each direction",
+        "Duplicate, delayed, and out-of-order updates converge through Yjs",
+        "Awareness, cursor, and presence state are ephemeral and expire when clients stop sending"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Server Authority",
+      "items": [
+        "API rechecks permission before accepting reconnected updates",
+        "Permission revocation can reject locally cached offline changes",
+        "Accepted updates persist before broadcast; derived state may lag"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Append To Document",
+    "locale": "en",
+    "output": "append-to-document.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Workspace Member", "sublabel": "actor", "icon": "person" },
+    { "id": "panel", "type": "frontend", "label": "AI Chat Panel", "sublabel": "assistant message action" },
+    { "id": "payload", "type": "backend", "label": "Response Block Payload", "sublabel": "completed persisted blocks" },
+    { "id": "editor", "type": "frontend", "label": "Document Editor", "sublabel": "active editable document" },
+    { "id": "yjs", "type": "database", "label": "Collaborative Y.Doc", "sublabel": "shared document state" },
+    { "id": "toast", "type": "frontend", "label": "Feedback Toast", "sublabel": "success or retry" }
+  ],
+  "segments": [
+    { "from": 146, "to": 200, "label": "User action" },
+    { "from": 204, "to": 334, "label": "Payload + document edit" },
+    { "from": 340, "to": 364, "label": "Feedback" }
+  ],
+  "messages": [
+    { "id": "ad-click", "from": "member", "to": "panel", "y": 160, "label": "Click Append to this document", "variant": "default" },
+    { "id": "ad-read", "from": "panel", "to": "payload", "y": 188, "label": "Read completed persisted response block payload", "variant": "default" },
+    { "id": "ad-blocks", "from": "payload", "to": "panel", "y": 216, "label": "Basic document-compatible blocks", "variant": "return" },
+    { "id": "ad-append", "from": "panel", "to": "editor", "y": 244, "label": "Append blocks with headings downshifted for body", "variant": "emphasis" },
+    { "id": "ad-write", "from": "editor", "to": "yjs", "y": 272, "label": "Write ordinary collaborative document edit", "variant": "default" },
+    { "id": "ad-sync", "from": "yjs", "to": "editor", "y": 300, "label": "Synchronized AI-Assisted Document Edit", "variant": "return" },
+    { "id": "ad-result", "from": "editor", "to": "panel", "y": 328, "label": "Append result with provenance metadata", "variant": "return" },
+    { "id": "ad-toast", "from": "panel", "to": "toast", "y": 356, "label": "Show success or retryable failure", "variant": "default" }
+  ],
+  "activations": [
+    { "participant": "panel", "from": 154, "to": 360, "type": "frontend" },
+    { "participant": "payload", "from": 182, "to": 222, "type": "backend" },
+    { "participant": "editor", "from": 238, "to": 334, "type": "frontend" },
+    { "participant": "yjs", "from": 266, "to": 306, "type": "database" },
+    { "participant": "toast", "from": 350, "to": 362, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Eligibility And Target",
+      "items": [
+        "Append requires an active editable document route; action is hidden without active context and unavailable when not editable",
+        "Targets the current active document, not necessarily the original attachment",
+        "Append means end-of-document append, not cursor insertion or selected-range replacement"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Normalized Blocks",
+      "items": [
+        "Only completed persisted assistant response block payloads can be appended; partial streaming previews cannot",
+        "Backend normalization converts supported Markdown-lite into basic blocks and degrades unsupported syntax before persistence",
+        "Headings downshift for document body insertion: AI level 1 becomes level 2 and deeper headings cap at level 3"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Provenance And Repeat",
+      "items": [
+        "Creates an AI-Assisted Document Edit with provenance metadata: session id, assistant message id, action type, actor, timestamp",
+        "Strips persisted AI block ids and creates fresh editor block ids; repeated append creates another Document Edit",
+        "Append does not call the LLM provider or consume another AI response; success keeps the panel open"
+      ]
+    }
+  ]
+}

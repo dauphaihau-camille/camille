@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Local Edit",
+    "output": "local-edit.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "active editor" },
+    { "id": "title", "type": "frontend", "label": "Title Surface", "sublabel": "meta.title" },
+    { "id": "body", "type": "frontend", "label": "Body Editor", "sublabel": "collab mode" },
+    { "id": "doc", "type": "backend", "label": "Y.Doc", "sublabel": "shared doc state" },
+    { "id": "local", "type": "database", "label": "y-indexeddb", "sublabel": "local persistence" },
+    { "id": "channel", "type": "messagebus", "label": "Local Tabs", "sublabel": "BroadcastChannel" },
+    { "id": "socket", "type": "backend", "label": "Socket.IO", "sublabel": "provider" },
+    { "id": "tab", "type": "frontend", "label": "Sibling Tab", "sublabel": "same doc view" }
+  ],
+  "segments": [
+    { "from": 148, "to": 302, "label": "Title + body writes" },
+    { "from": 308, "to": 485, "label": "Local fan-out + socket send" }
+  ],
+  "messages": [
+    { "id": "edit-title", "from": "member", "to": "title", "y": 165, "label": "edit document title" },
+    { "id": "write-title", "from": "title", "to": "doc", "y": 200, "label": "write meta.title", "variant": "emphasis" },
+    { "id": "edit-body", "from": "member", "to": "body", "y": 245, "label": "edit document body" },
+    { "id": "write-body", "from": "body", "to": "doc", "y": 280, "label": "write collaborative body fragment", "variant": "emphasis" },
+    { "id": "persist", "from": "doc", "to": "local", "y": 325, "label": "persist binary Yjs update", "variant": "dashed" },
+    {
+      "id": "publish-channel",
+      "from": "doc",
+      "to": "channel",
+      "y": 365,
+      "label": "publish update with local origin",
+      "variant": "dashed",
+      "note": "Origin marks local publication"
+    },
+    { "id": "apply-sibling", "from": "channel", "to": "tab", "y": 420, "label": "apply update in sibling tab", "variant": "dashed" },
+    {
+      "id": "send-socket",
+      "from": "doc",
+      "to": "socket",
+      "y": 460,
+      "label": "send update when connected",
+      "variant": "dashed",
+      "note": "Socket.IO origin prevents echo back"
+    }
+  ],
+  "activations": [
+    { "participant": "title", "from": 159, "to": 206, "type": "frontend" },
+    { "participant": "body", "from": 239, "to": 286, "type": "frontend" },
+    { "participant": "doc", "from": 194, "to": 466, "type": "backend" },
+    { "participant": "local", "from": 319, "to": 331, "type": "database" },
+    { "participant": "channel", "from": 359, "to": 371, "type": "messagebus" },
+    { "participant": "tab", "from": 414, "to": 426, "type": "frontend" },
+    { "participant": "socket", "from": 454, "to": 466, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "One Shared Y.Doc",
+      "items": [
+        "Title edits write meta.title on the synchronized Y.Map",
+        "Body edits write the collaborative Y.XmlFragment",
+        "Every title or body change emits a binary Yjs update"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Local Durability + Tabs",
+      "items": [
+        "y-indexeddb persists updates for recovery and offline use",
+        "BroadcastChannel sends updates to other local tabs for the same document",
+        "Transport-specific origins prevent echo loops back to the origin transport"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Convergent Delivery",
+      "items": [
+        "The Socket.IO provider sends updates to the API when connected",
+        "Yjs updates are commutative and idempotent",
+        "Duplicate, delayed, and out-of-order delivery converges without conflict resolution"
+      ]
+    }
+  ]
+}

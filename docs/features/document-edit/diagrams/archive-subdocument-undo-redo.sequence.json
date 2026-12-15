@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Archive Subdocument Undo And Redo",
+    "output": "archive-subdocument-undo-redo.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "document editing session" },
+    { "id": "commandUi", "type": "frontend", "label": "Document Command UI", "sublabel": "archive action" },
+    { "id": "undoManager", "type": "frontend", "label": "Session Undo Manager", "sublabel": "stack + metadata" },
+    { "id": "commandApi", "type": "backend", "label": "Document Command API", "sublabel": "archive / restore child" },
+    { "id": "bodyEditor", "type": "frontend", "label": "Body Editor", "sublabel": "visible subdoc placement" }
+  ],
+  "messages": [
+    { "id": "archive-block", "from": "user", "to": "commandUi", "y": 160, "label": "archive subdocument block", "variant": "emphasis" },
+    { "id": "register-archive-metadata", "from": "commandUi", "to": "undoManager", "y": 190, "label": "register archive metadata for child", "variant": "default" },
+    { "id": "archive-child", "from": "commandUi", "to": "commandApi", "y": 220, "label": "archive child document", "variant": "emphasis" },
+    { "id": "archive-confirmed", "from": "commandApi", "to": "commandUi", "y": 250, "label": "archived", "variant": "return" },
+    { "id": "remove-visible-block", "from": "commandUi", "to": "bodyEditor", "y": 280, "label": "remove visible subdoc block", "variant": "default" },
+    { "id": "capture-removal", "from": "bodyEditor", "to": "undoManager", "y": 310, "label": "capture placement removal", "variant": "default" },
+
+    { "id": "undo-archive", "from": "user", "to": "undoManager", "y": 365, "label": "undo", "variant": "emphasis" },
+    { "id": "restore-child", "from": "undoManager", "to": "commandApi", "y": 395, "label": "restore same child document", "variant": "emphasis" },
+    { "id": "restore-confirmed", "from": "commandApi", "to": "undoManager", "y": 425, "label": "restored", "variant": "return" },
+    { "id": "restore-visible-block", "from": "undoManager", "to": "bodyEditor", "y": 455, "label": "restore visible subdoc block", "variant": "default" },
+
+    { "id": "redo-archive", "from": "user", "to": "undoManager", "y": 515, "label": "redo", "variant": "emphasis" },
+    { "id": "rearchive-child", "from": "undoManager", "to": "commandApi", "y": 545, "label": "archive same child document", "variant": "emphasis" },
+    { "id": "rearchive-confirmed", "from": "commandApi", "to": "undoManager", "y": 575, "label": "archived", "variant": "return" },
+    { "id": "remove-restored-block", "from": "undoManager", "to": "bodyEditor", "y": 605, "label": "remove visible subdoc block", "variant": "default" },
+
+    { "id": "compensation-failed", "from": "commandApi", "to": "undoManager", "y": 665, "label": "restore or archive failed", "variant": "return" },
+    { "id": "show-failure-notice", "from": "undoManager", "to": "user", "y": 695, "label": "show Undo Failure Notice", "variant": "emphasis", "note": "visible body remains unchanged" }
+  ],
+  "activations": [
+    { "participant": "commandUi", "from": 155, "to": 318, "type": "frontend" },
+    { "participant": "undoManager", "from": 185, "to": 318, "type": "frontend" },
+    { "participant": "undoManager", "from": 360, "to": 463, "type": "frontend" },
+    { "participant": "undoManager", "from": 510, "to": 613, "type": "frontend" },
+    { "participant": "undoManager", "from": 660, "to": 703, "type": "frontend" },
+    { "participant": "commandApi", "from": 215, "to": 258, "type": "backend" },
+    { "participant": "commandApi", "from": 390, "to": 433, "type": "backend" },
+    { "participant": "commandApi", "from": 540, "to": 583, "type": "backend" },
+    { "participant": "commandApi", "from": 660, "to": 673, "type": "backend" },
+    { "participant": "bodyEditor", "from": 275, "to": 318, "type": "frontend" },
+    { "participant": "bodyEditor", "from": 450, "to": 463, "type": "frontend" },
+    { "participant": "bodyEditor", "from": 600, "to": 613, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Archive Captures Child Identity",
+      "items": [
+        "Archive command metadata identifies the archived child document",
+        "The backend archives the child before the visible subdoc block is removed",
+        "The body placement removal is captured by the session undo manager"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Undo And Redo Reuse Same Child",
+      "items": [
+        "Undo restores the same archived child document before restoring the visible block",
+        "Redo archives the same restored child document before removing the visible block again",
+        "Neither direction creates a new child document identity"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Compensation Succeeds First",
+      "items": [
+        "Visible body changes happen only after backend compensation succeeds",
+        "A failed restore or archive compensation leaves the visible body unchanged",
+        "The user sees an Undo Failure Notice when compensation fails"
+      ]
+    }
+  ]
+}

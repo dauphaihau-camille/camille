@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Undo And Redo Command Compensation",
+    "output": "undo-redo-command-compensation.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "undo / redo input" },
+    { "id": "sessionController", "type": "frontend", "label": "Session Undo", "sublabel": "shortcut + stack" },
+    { "id": "commandMetadata", "type": "database", "label": "Command Meta", "sublabel": "stack item context" },
+    { "id": "compensator", "type": "backend", "label": "Compensator", "sublabel": "validate + apply" },
+    { "id": "commandApi", "type": "backend", "label": "Command API", "sublabel": "restore / archive" },
+    { "id": "editorBridge", "type": "frontend", "label": "Editor Bridge", "sublabel": "body undo/redo" },
+    { "id": "sharedDoc", "type": "backend", "label": "Y.Doc", "sublabel": "shared body" },
+    { "id": "sync", "type": "messagebus", "label": "Sync Layer", "sublabel": "ordinary updates" }
+  ],
+  "messages": [
+    { "id": "trigger-undo-redo", "from": "user", "to": "sessionController", "y": 160, "label": "press undo / redo", "variant": "emphasis" },
+    { "id": "read-metadata", "from": "sessionController", "to": "commandMetadata", "y": 190, "label": "read stack item metadata", "variant": "default" },
+    { "id": "return-context", "from": "commandMetadata", "to": "sessionController", "y": 220, "label": "command, child, placement, context", "variant": "return" },
+    { "id": "validate-compensate", "from": "sessionController", "to": "compensator", "y": 255, "label": "validate permission + lifecycle", "variant": "security" },
+    { "id": "call-command-api", "from": "compensator", "to": "commandApi", "y": 285, "label": "restore or archive backend state", "variant": "emphasis" },
+
+    { "id": "compensation-ok", "from": "commandApi", "to": "compensator", "y": 325, "label": "state compensated", "variant": "return" },
+    { "id": "confirm-compensation", "from": "compensator", "to": "sessionController", "y": 355, "label": "compensation succeeded", "variant": "return" },
+    { "id": "apply-body-replay", "from": "sessionController", "to": "editorBridge", "y": 395, "label": "apply body undo / redo", "variant": "emphasis" },
+    { "id": "replay-placement", "from": "editorBridge", "to": "sharedDoc", "y": 425, "label": "revert or replay placement effect", "variant": "emphasis" },
+    { "id": "emit-update", "from": "sharedDoc", "to": "sync", "y": 455, "label": "emit ordinary Yjs update", "variant": "default" },
+
+    { "id": "compensation-error", "from": "commandApi", "to": "compensator", "y": 505, "label": "state change failed", "variant": "return" },
+    { "id": "propagate-error", "from": "compensator", "to": "sessionController", "y": 535, "label": "propagate failure", "variant": "return" },
+    { "id": "show-failure-notice", "from": "sessionController", "to": "user", "y": 565, "label": "show Undo Failure Notice", "variant": "emphasis", "note": "visible Document Body stays unchanged because body replay is blocked" }
+  ],
+  "activations": [
+    { "participant": "sessionController", "from": 155, "to": 365, "type": "frontend" },
+    { "participant": "sessionController", "from": 500, "to": 573, "type": "frontend" },
+    { "participant": "commandMetadata", "from": 185, "to": 228, "type": "database" },
+    { "participant": "compensator", "from": 250, "to": 365, "type": "backend" },
+    { "participant": "compensator", "from": 500, "to": 543, "type": "backend" },
+    { "participant": "commandApi", "from": 280, "to": 333, "type": "backend" },
+    { "participant": "commandApi", "from": 500, "to": 513, "type": "backend" },
+    { "participant": "editorBridge", "from": 390, "to": 433, "type": "frontend" },
+    { "participant": "sharedDoc", "from": 420, "to": 465, "type": "backend" },
+    { "participant": "sync", "from": 450, "to": 478, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Metadata Identifies The Entry",
+      "items": [
+        "Command undo metadata stores in-memory context on the stack item",
+        "It names the document command, affected child document, placement, and validation context",
+        "Current metadata covers archive subdocument and duplicate subdocument placement effects"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Compensation Gates Replay",
+      "items": [
+        "Compensation validates permission and lifecycle state before the visible body replay",
+        "Body undo or redo is blocked until backend compensation succeeds",
+        "Successful replay emits an ordinary collaborative Yjs update with no special undo transport"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Failure Leaves Body Untouched",
+      "items": [
+        "A failed compensation leaves the visible Document Body unchanged",
+        "The session shows an Undo Failure Notice to the user",
+        "Visible placement effects are undoable only for the current document body"
+      ]
+    }
+  ]
+}

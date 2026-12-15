@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Remote Update",
+    "output": "remote-update.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "socket", "type": "frontend", "label": "Client Socket", "sublabel": "sync client" },
+    { "id": "gateway", "type": "backend", "label": "Gateway", "sublabel": "room + broadcast" },
+    { "id": "service", "type": "backend", "label": "Service", "sublabel": "perm + persist" },
+    { "id": "doc", "type": "backend", "label": "Server Y.Doc", "sublabel": "canonical state" },
+    { "id": "store", "type": "database", "label": "PostgreSQL", "sublabel": "log + snapshots" },
+    { "id": "projection", "type": "database", "label": "Projections", "sublabel": "derived reads" },
+    { "id": "room", "type": "messagebus", "label": "Document Room", "sublabel": "other sockets" }
+  ],
+  "segments": [
+    { "from": 148, "to": 312, "label": "Validate + apply" },
+    { "from": 315, "to": 455, "label": "Persist + project" },
+    { "from": 460, "to": 565, "label": "Broadcast + compact" }
+  ],
+  "messages": [
+    {
+      "id": "send-update",
+      "from": "socket",
+      "to": "gateway",
+      "y": 165,
+      "label": "send Yjs update",
+      "variant": "emphasis",
+      "note": "Confirm socket joined room"
+    },
+    {
+      "id": "accept-request",
+      "from": "gateway",
+      "to": "service",
+      "y": 230,
+      "label": "accept update request",
+      "note": "Recheck edit permission per update"
+    },
+    { "id": "apply-doc", "from": "service", "to": "doc", "y": 290, "label": "apply to active server Y.Doc" },
+    {
+      "id": "append-log",
+      "from": "service",
+      "to": "store",
+      "y": 330,
+      "label": "append update + sequence + SHA-256",
+      "variant": "emphasis",
+      "note": "Sequence order + SHA-256 dedup"
+    },
+    {
+      "id": "materialize",
+      "from": "service",
+      "to": "projection",
+      "y": 390,
+      "label": "materialize title, body JSON, search, publish, refs"
+    },
+    { "id": "accepted", "from": "service", "to": "gateway", "y": 435, "label": "persisted update accepted", "variant": "return" },
+    {
+      "id": "broadcast",
+      "from": "gateway",
+      "to": "room",
+      "y": 475,
+      "label": "broadcast update to other sockets",
+      "variant": "dashed",
+      "note": "After durable persistence only"
+    },
+    {
+      "id": "compact",
+      "from": "service",
+      "to": "store",
+      "y": 540,
+      "label": "store compact snapshot every 100 updates",
+      "variant": "dashed",
+      "note": "Covered updates only; Y.Doc stays canonical"
+    }
+  ],
+  "activations": [
+    { "participant": "gateway", "from": 159, "to": 174, "type": "backend" },
+    { "participant": "gateway", "from": 224, "to": 236, "type": "backend" },
+    { "participant": "gateway", "from": 469, "to": 481, "type": "backend" },
+    { "participant": "service", "from": 224, "to": 444, "type": "backend" },
+    { "participant": "service", "from": 534, "to": 546, "type": "backend" },
+    { "participant": "doc", "from": 284, "to": 296, "type": "backend" },
+    { "participant": "store", "from": 324, "to": 336, "type": "database" },
+    { "participant": "store", "from": 534, "to": 546, "type": "database" },
+    { "participant": "projection", "from": 384, "to": 396, "type": "database" },
+    { "participant": "room", "from": 469, "to": 481, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Authorization + Apply",
+      "items": [
+        "Gateway confirms the socket joined the target document room",
+        "Service rechecks edit permission for every remote update",
+        "Accepted updates apply to the active server Y.Doc"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Durable Canonical Path",
+      "items": [
+        "Update appends to PostgreSQL with document sequence and SHA-256 deduplication",
+        "Merged Y.Doc materializes title, body JSON, search, publish reads, and subdocument references",
+        "Canonical server Y.Doc is not replaced by derived JSON"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Broadcast + Compaction",
+      "items": [
+        "Gateway broadcasts only after durable persistence succeeds",
+        "Every 100 updates stores a compact Yjs snapshot and removes only covered updates",
+        "Derived state may lag while the server Y.Doc remains canonical"
+      ]
+    }
+  ]
+}

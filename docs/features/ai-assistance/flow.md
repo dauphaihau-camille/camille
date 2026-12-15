@@ -136,3 +136,12 @@ sequenceDiagram
 - [Streaming response](./flows/streaming-response.md)
 - [Append to document](./flows/append-to-document.md)
 - [Billing and retention](./flows/billing-and-retention.md)
+
+## Rendered Diagrams
+
+- [AI Assistance Main Flow](diagrams/ai-assistance-main-flow.html)
+- [Session Lifecycle](diagrams/session-lifecycle.html)
+- [Document Context](diagrams/document-context.html)
+- [Streaming Response](diagrams/streaming-response.html)
+- [Append To Document](diagrams/append-to-document.html)
+- [Billing And Retention](diagrams/billing-and-retention.html)

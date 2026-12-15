@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Session Lifecycle",
+    "locale": "en",
+    "output": "session-lifecycle.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Workspace Member", "sublabel": "actor", "icon": "person" },
+    { "id": "panel", "type": "frontend", "label": "AI Chat Panel", "sublabel": "draft + session view" },
+    { "id": "api", "type": "backend", "label": "AI Chat API", "sublabel": "turn creation" },
+    { "id": "store", "type": "database", "label": "Conversation Store", "sublabel": "user-private sessions" }
+  ],
+  "segments": [
+    { "from": 146, "to": 200, "label": "Local draft" },
+    { "from": 204, "to": 332, "label": "First turn" },
+    { "from": 336, "to": 448, "label": "Session state" }
+  ],
+  "messages": [
+    { "id": "sl-open", "from": "member", "to": "panel", "y": 160, "label": "Open AI chat", "variant": "default" },
+    { "id": "sl-draft", "from": "panel", "to": "member", "y": 188, "label": "Show New AI Chat Draft", "variant": "return" },
+    { "id": "sl-first-action", "from": "member", "to": "panel", "y": 216, "label": "Submit first chat action", "variant": "default" },
+    { "id": "sl-create-turn", "from": "panel", "to": "api", "y": 244, "label": "Create turn with optional session_id", "variant": "emphasis" },
+    { "id": "sl-resolve-session", "from": "api", "to": "store", "y": 272, "label": "Create or resolve AI Conversation Session", "variant": "default" },
+    { "id": "sl-persist-turn", "from": "api", "to": "store", "y": 300, "label": "Persist user message + completed assistant response", "variant": "default" },
+    { "id": "sl-store-reply", "from": "store", "to": "api", "y": 328, "label": "Conversation session and turn", "variant": "return" },
+    { "id": "sl-completed", "from": "api", "to": "panel", "y": 356, "label": "Completed response and session state", "variant": "return" },
+    { "id": "sl-titled", "from": "panel", "to": "member", "y": 384, "label": "Show titled session in recency group", "variant": "return" },
+    { "id": "sl-new-action", "from": "member", "to": "panel", "y": 412, "label": "New AI Conversation Action", "variant": "default" },
+    { "id": "sl-back-draft", "from": "panel", "to": "member", "y": 440, "label": "Return to New AI Chat Draft", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "panel", "from": 154, "to": 446, "type": "frontend" },
+    { "participant": "api", "from": 238, "to": 362, "type": "backend" },
+    { "participant": "store", "from": 266, "to": 334, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Draft Is Local",
+      "items": [
+        "New AI Chat Draft has no persisted session until a turn is submitted",
+        "New AI Conversation Action returns the panel to draft state",
+        "Starting a new conversation does not delete existing sessions"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Session Ownership",
+      "items": [
+        "The first submitted turn creates or resolves the AI Conversation Session",
+        "AI Conversation Sessions are user-private inside a workspace",
+        "Successful first response titles the session"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Grouping",
+      "items": [
+        "Session grouping follows last activity, not the attached document",
+        "The panel keeps sessions grouped by recent activity"
+      ]
+    }
+  ]
+}

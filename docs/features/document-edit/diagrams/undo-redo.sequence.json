@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Undo And Redo",
+    "output": "undo-redo.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "surface", "type": "frontend", "label": "Editors", "sublabel": "title + body + undo" },
+    { "id": "sharedDoc", "type": "backend", "label": "Y.Doc", "sublabel": "title + body" },
+    { "id": "undoManager", "type": "backend", "label": "UndoManager", "sublabel": "local transactions" },
+    { "id": "sessionController", "type": "frontend", "label": "Session Undo", "sublabel": "session controller" },
+    { "id": "commandMeta", "type": "database", "label": "Command Meta", "sublabel": "archive / duplicate" },
+    { "id": "compensator", "type": "backend", "label": "Compensator", "sublabel": "restore / archive" },
+    { "id": "restState", "type": "database", "label": "REST State", "sublabel": "backend doc state" },
+    { "id": "sync", "type": "messagebus", "label": "Sync Layer", "sublabel": "Yjs update fan-out" }
+  ],
+  "segments": [
+    { "from": 140, "to": 350, "label": "Local edit capture" },
+    { "from": 360, "to": 563, "label": "Shortcut + direct undo/redo" },
+    { "from": 570, "to": 963, "label": "Command metadata + compensation" },
+    { "from": 973, "to": 1095, "label": "Compensation failure" }
+  ],
+  "messages": [
+    {
+      "id": "edit-surface",
+      "from": "surface",
+      "to": "sharedDoc",
+      "y": 160,
+      "label": "transact meta.title / body fragment",
+      "variant": "emphasis",
+      "note": "Title and body write Y.Doc"
+    },
+    {
+      "id": "capture-local",
+      "from": "sharedDoc",
+      "to": "undoManager",
+      "y": 230,
+      "label": "capture eligible local transaction",
+      "variant": "default",
+      "note": "Only eligible local origins captured"
+    },
+    {
+      "id": "local-update",
+      "from": "sharedDoc",
+      "to": "sync",
+      "y": 300,
+      "label": "ordinary Yjs update to persistence + sync",
+      "variant": "dashed",
+      "note": "Same path for every update"
+    },
+    {
+      "id": "shortcut",
+      "from": "surface",
+      "to": "sessionController",
+      "y": 380,
+      "label": "undo / redo shortcut",
+      "variant": "emphasis",
+      "note": "Focused editable session only"
+    },
+    {
+      "id": "resolve-stack",
+      "from": "sessionController",
+      "to": "undoManager",
+      "y": 450,
+      "label": "resolve stack item: undo() / redo()",
+      "variant": "emphasis",
+      "note": "No metadata: UndoManager direct"
+    },
+    { "id": "apply-inverse", "from": "undoManager", "to": "sharedDoc", "y": 520, "label": "apply inverse / replay change", "variant": "default" },
+    { "id": "replay-update", "from": "sharedDoc", "to": "sync", "y": 550, "label": "emit resulting Yjs update", "variant": "dashed" },
+    {
+      "id": "placement-edit",
+      "from": "commandMeta",
+      "to": "sharedDoc",
+      "y": 580,
+      "label": "archive / duplicate placement in body",
+      "variant": "emphasis",
+      "note": "Document command visible effect"
+    },
+    { "id": "command-rest", "from": "commandMeta", "to": "restState", "y": 645, "label": "archive / duplicate child via REST", "variant": "security" },
+    { "id": "read-metadata", "from": "sessionController", "to": "commandMeta", "y": 675, "label": "read stack item metadata", "variant": "default" },
+    { "id": "return-metadata", "from": "commandMeta", "to": "sessionController", "y": 705, "label": "command + placement + validation context", "variant": "return" },
+    { "id": "start-compensation", "from": "sessionController", "to": "compensator", "y": 740, "label": "compensate before visible replay", "variant": "security" },
+    { "id": "compensate-rest", "from": "compensator", "to": "restState", "y": 770, "label": "restore or archive backend state", "variant": "emphasis" },
+    { "id": "compensate-ok", "from": "restState", "to": "compensator", "y": 800, "label": "state compensated", "variant": "return" },
+    { "id": "confirm-compensation", "from": "compensator", "to": "sessionController", "y": 825, "label": "compensation succeeded", "variant": "return" },
+    {
+      "id": "delegate-replay",
+      "from": "sessionController",
+      "to": "surface",
+      "y": 855,
+      "label": "compensated body replay",
+      "variant": "emphasis",
+      "note": "Editor undo/redo integration"
+    },
+    { "id": "replay-placement", "from": "surface", "to": "sharedDoc", "y": 925, "label": "revert / replay visible placement", "variant": "emphasis" },
+    { "id": "replay-sync", "from": "sharedDoc", "to": "sync", "y": 955, "label": "ordinary Yjs update", "variant": "dashed" },
+    { "id": "compensation-failed", "from": "restState", "to": "compensator", "y": 985, "label": "state change failed", "variant": "return" },
+    { "id": "propagate-failure", "from": "compensator", "to": "sessionController", "y": 1015, "label": "propagate failure", "variant": "return" },
+    {
+      "id": "show-failure-notice",
+      "from": "sessionController",
+      "to": "surface",
+      "y": 1045,
+      "label": "show Undo Failure Notice",
+      "variant": "emphasis",
+      "note": "Body stays unchanged"
+    }
+  ],
+  "activations": [
+    { "participant": "surface", "from": 155, "to": 167, "type": "frontend" },
+    { "participant": "surface", "from": 375, "to": 387, "type": "frontend" },
+    { "participant": "surface", "from": 845, "to": 937, "type": "frontend" },
+    { "participant": "surface", "from": 1040, "to": 1055, "type": "frontend" },
+    { "participant": "sharedDoc", "from": 155, "to": 312, "type": "backend" },
+    { "participant": "sharedDoc", "from": 515, "to": 561, "type": "backend" },
+    { "participant": "sharedDoc", "from": 575, "to": 591, "type": "backend" },
+    { "participant": "sharedDoc", "from": 920, "to": 966, "type": "backend" },
+    { "participant": "undoManager", "from": 225, "to": 238, "type": "backend" },
+    { "participant": "undoManager", "from": 445, "to": 532, "type": "backend" },
+    { "participant": "sessionController", "from": 375, "to": 458, "type": "frontend" },
+    { "participant": "sessionController", "from": 670, "to": 863, "type": "frontend" },
+    { "participant": "sessionController", "from": 1010, "to": 1055, "type": "frontend" },
+    { "participant": "commandMeta", "from": 575, "to": 652, "type": "database" },
+    { "participant": "commandMeta", "from": 670, "to": 712, "type": "database" },
+    { "participant": "compensator", "from": 735, "to": 833, "type": "backend" },
+    { "participant": "compensator", "from": 980, "to": 1023, "type": "backend" },
+    { "participant": "restState", "from": 640, "to": 653, "type": "database" },
+    { "participant": "restState", "from": 765, "to": 808, "type": "database" },
+    { "participant": "restState", "from": 980, "to": 993, "type": "database" },
+    { "participant": "sync", "from": 295, "to": 308, "type": "messagebus" },
+    { "participant": "sync", "from": 545, "to": 558, "type": "messagebus" },
+    { "participant": "sync", "from": 950, "to": 963, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Session-Local Undo Scope",
+      "items": [
+        "Undo and redo belong to one browser-local editing session; they are not durable page history, audit-log rollback, or collaborator rollback",
+        "Only eligible local title and body Yjs transactions enter the session stack; remote, socket, broadcast, init, and system origins are excluded",
+        "Stacks and command metadata clear at route change, reload, readiness or permission loss, archive, and new edits after undo",
+        "Shortcuts stay quiet outside an editable session or focused title/body surface"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Command Compensation",
+      "items": [
+        "Archive and duplicate subdocument commands store in-memory metadata naming the command, child, placement, and validation context",
+        "Compensating Command restores or archives REST backend state before visible body replay",
+        "Failed compensation leaves the visible Document Body unchanged and shows an Undo Failure Notice"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Ordinary Yjs Synchronization",
+      "items": [
+        "Undo and redo results emit ordinary Yjs updates through y-indexeddb, BroadcastChannel, Socket.IO, collaboration API, and PostgreSQL",
+        "Other collaborators see the change without recording the original user's local undo history",
+        "Compensated body undo/redo delegates back through editor integration when cursor and editor state matter"
+      ]
+    }
+  ]
+}

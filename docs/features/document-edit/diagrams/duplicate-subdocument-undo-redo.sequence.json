@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Duplicate Subdocument Undo And Redo",
+    "output": "duplicate-subdocument-undo-redo.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "document editing session" },
+    { "id": "commandUi", "type": "frontend", "label": "Document Command UI", "sublabel": "duplicate action" },
+    { "id": "undoManager", "type": "frontend", "label": "Session Undo Manager", "sublabel": "stack + duplicate metadata" },
+    { "id": "commandApi", "type": "backend", "label": "Document Command API", "sublabel": "duplicate / archive / restore" },
+    { "id": "bodyEditor", "type": "frontend", "label": "Body Editor", "sublabel": "visible subdoc placement" }
+  ],
+  "messages": [
+    { "id": "duplicate-block", "from": "user", "to": "commandUi", "y": 160, "label": "duplicate subdocument block", "variant": "emphasis" },
+    { "id": "duplicate-source", "from": "commandUi", "to": "commandApi", "y": 190, "label": "duplicate source child document", "variant": "emphasis" },
+    { "id": "duplicated-child", "from": "commandApi", "to": "commandUi", "y": 220, "label": "duplicated child document", "variant": "return" },
+    { "id": "register-duplicate-metadata", "from": "commandUi", "to": "undoManager", "y": 250, "label": "register duplicate metadata (source, copy, anchor)", "variant": "default" },
+    { "id": "insert-visible-duplicate", "from": "commandUi", "to": "bodyEditor", "y": 280, "label": "insert visible duplicate subdoc block", "variant": "default" },
+    { "id": "capture-insertion", "from": "bodyEditor", "to": "undoManager", "y": 310, "label": "capture placement insertion", "variant": "default" },
+
+    { "id": "undo-duplicate", "from": "user", "to": "undoManager", "y": 365, "label": "undo", "variant": "emphasis" },
+    { "id": "archive-duplicated-child", "from": "undoManager", "to": "commandApi", "y": 395, "label": "archive or deactivate duplicated child", "variant": "emphasis" },
+    { "id": "duplicated-deactivated", "from": "commandApi", "to": "undoManager", "y": 425, "label": "deactivated", "variant": "return" },
+    { "id": "remove-visible-duplicate", "from": "undoManager", "to": "bodyEditor", "y": 455, "label": "remove visible duplicate block", "variant": "default" },
+
+    { "id": "redo-duplicate", "from": "user", "to": "undoManager", "y": 515, "label": "redo", "variant": "emphasis" },
+    { "id": "restore-same-duplicated-child", "from": "undoManager", "to": "commandApi", "y": 545, "label": "restore same duplicated child", "variant": "emphasis" },
+    { "id": "duplicated-restored", "from": "commandApi", "to": "undoManager", "y": 575, "label": "restored", "variant": "return" },
+    { "id": "restore-visible-duplicate", "from": "undoManager", "to": "bodyEditor", "y": 605, "label": "restore same visible duplicate block", "variant": "default" },
+
+    { "id": "compensation-failed", "from": "commandApi", "to": "undoManager", "y": 665, "label": "deactivate or restore failed", "variant": "return" },
+    { "id": "show-failure-notice", "from": "undoManager", "to": "user", "y": 695, "label": "show Undo Failure Notice", "variant": "emphasis", "note": "visible body remains unchanged" }
+  ],
+  "activations": [
+    { "participant": "commandUi", "from": 155, "to": 318, "type": "frontend" },
+    { "participant": "undoManager", "from": 245, "to": 318, "type": "frontend" },
+    { "participant": "undoManager", "from": 360, "to": 463, "type": "frontend" },
+    { "participant": "undoManager", "from": 510, "to": 613, "type": "frontend" },
+    { "participant": "undoManager", "from": 660, "to": 703, "type": "frontend" },
+    { "participant": "commandApi", "from": 185, "to": 228, "type": "backend" },
+    { "participant": "commandApi", "from": 390, "to": 433, "type": "backend" },
+    { "participant": "commandApi", "from": 540, "to": 583, "type": "backend" },
+    { "participant": "commandApi", "from": 660, "to": 673, "type": "backend" },
+    { "participant": "bodyEditor", "from": 275, "to": 318, "type": "frontend" },
+    { "participant": "bodyEditor", "from": 450, "to": 463, "type": "frontend" },
+    { "participant": "bodyEditor", "from": 600, "to": 613, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Duplicate Metadata Captures Placement",
+      "items": [
+        "Metadata identifies the source subdocument, duplicated subdocument, anchor or placement identity, and parent document",
+        "Validation context supports permission and lifecycle checks during compensation",
+        "Duplicate currently creates a new backend document subtree and inserts a visible subdoc block in collaborative mode"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Undo Targets The Duplicate",
+      "items": [
+        "Undo removes the duplicate placement and archives or deactivates the duplicated subtree",
+        "Undo targets the duplicated child document, not the source child document",
+        "Placement metadata ties visible body replay to the original insertion point"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Redo Reuses Same Identity",
+      "items": [
+        "Redo restores the same duplicated subtree and placement when possible",
+        "No fresh duplicate identity is created unless the design explicitly changes",
+        "A failed deactivate, archive, or restore compensation leaves the visible body unchanged"
+      ]
+    }
+  ]
+}
