@@ -66,6 +66,8 @@ This repository is the parent workspace for the Camille project. The application
 - **Data fetching and forms** — [TanStack Query](https://tanstack.com/query/latest), [ky](https://github.com/sindresorhus/ky), [React Hook Form](https://react-hook-form.com/), [Zod](https://zod.dev/)
 - **Client state** — [Zustand](https://zustand-demo.pmnd.rs/)
 - **Testing** — [Vitest](https://vitest.dev/), [Testing Library](https://testing-library.com/), [jsdom](https://github.com/jsdom/jsdom), [MSW](https://mswjs.io/), [Playwright](https://playwright.dev/)
+- **Linting** — [Oxlint](https://oxc.rs/) with `@stylistic` and `check-file` JS plugins
+- **Type checking** — `tsc --noEmit` per Next.js app and workspace package, run in one Turborepo task
 - **Language** — [TypeScript](https://www.typescriptlang.org/)
 
 ### Backend
@@ -79,13 +81,15 @@ This repository is the parent workspace for the Camille project. The application
 - **Storage and billing** — [AWS S3](https://aws.amazon.com/s3/), [Stripe](https://stripe.com/)
 - **Observability** — [OpenTelemetry](https://opentelemetry.io/), [Pino](https://getpino.io/), [prom-client](https://github.com/siimon/prom-client)
 - **Testing** — [Jest](https://jestjs.io/), [Supertest](https://github.com/ladjs/supertest), [Hurl](https://hurl.dev/)
+- **Linting** — [Oxlint](https://oxc.rs/) with type-aware rules and `@stylistic`/`check-file` JS plugins
+- **Type checking** — [tsrs](https://github.com/oxc-project/tsrs) 7.1 (Rust port of the TypeScript 7.1 compiler)
 - **Language** — [TypeScript](https://www.typescriptlang.org/)
 
 ### Tooling
 
 - **Workspace and monorepo** — [Bun](https://bun.sh/), [pnpm](https://pnpm.io/), [Turborepo](https://turborepo.com/)
 - **API contract** — OpenAPI spec published as `@dauphaihau-camille/api-spec`, consumed with [openapi-typescript](https://openapi-ts.dev/)
-- **Quality** — ESLint, Husky, lint-staged
+- **Quality** — [Oxlint](https://oxc.rs/) (type-aware API, with `@stylistic` and `check-file` JS plugins), [tsrs](https://github.com/oxc-project/tsrs), Husky, lint-staged
 
 ## Verification
 
