@@ -31,7 +31,7 @@ A note-taking web application where you can think, write, and plan.
 - **Full-text document search** — users can search workspace documents by title and body content
 - **Optimistic document actions** — common actions update immediately in the UI and roll back if the request fails
 - **Resumable workspace navigation** — the app remembers the user’s last active workspace and expanded document tree state
-- **Multiple sign-in flows** — users can sign up or log in with email codes, Google OAuth, or GitHub OAuth
+- **Multiple sign-in flows** — users can sign up or log in with email codes, Google OAuth, GitHub OAuth, or Passkey
 - **Workspace AI assistant** — users can chat with Camille AI in a workspace, attach current documents as explicit context, stream structured responses, and append completed AI responses to editable documents
 - **Subscription plans and entitlement gates** — workspace plans control block limits, seat-based billing, checkout/cancellation flows, and AI response access through trial and upgrade gates
 
@@ -75,7 +75,7 @@ This repository is the parent workspace for the Camille project. The application
 - **Framework and runtime** — [NestJS 11](https://nestjs.com/), Node.js 22, [Express 5](https://expressjs.com/)
 - **Database and ORM** — [PostgreSQL](https://www.postgresql.org/), [MikroORM](https://mikro-orm.io/)
 - **Cache, queues, and realtime** — [Redis](https://redis.io/), [BullMQ](https://bullmq.io/), [Socket.IO](https://socket.io/), [Yjs](https://yjs.dev/)
-- **Auth** — [JWT](https://jwt.io/), [Passport](https://www.passportjs.org/) with Google and GitHub OAuth 2.0, [bcrypt](https://www.npmjs.com/package/bcrypt)
+- **Auth** — [JWT](https://jwt.io/), [Passport](https://www.passportjs.org/) with Google and GitHub OAuth 2.0, [bcrypt](https://www.npmjs.com/package/bcrypt), [WebAuthn](https://webauthn.guide/)
 - **Validation** — [Zod](https://zod.dev/), [class-validator](https://github.com/typestack/class-validator), [class-transformer](https://github.com/typestack/class-transformer)
 - **AI providers** — [OpenAI](https://openai.com/), [OpenRouter](https://openrouter.ai/), [Groq](https://groq.com/), [Google GenAI](https://ai.google.dev/)
 - **Storage and billing** — [AWS S3](https://aws.amazon.com/s3/), [Stripe](https://stripe.com/)

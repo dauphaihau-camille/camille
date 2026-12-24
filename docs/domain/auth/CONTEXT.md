@@ -52,6 +52,18 @@ _Avoid_: Social login when the provider identity is not the domain concept
 The safe app-relative destination selected after any successful Auth Method issues a session.
 _Avoid_: Callback URL, return URL
 
+**Passkey**:
+A WebAuthn credential (public key, signature counter, and optional transports and device label) registered by an authenticated account and stored against that account for future sign-in.
+_Avoid_: WebAuthn account, security key record
+
+**Passkey Login**:
+A discoverable "Sign in with a passkey" login flow that begins without an identifier, verifies an assertion against a stored Passkey, and issues a session.
+_Avoid_: Passwordless login, biometric login
+
+**Passkey Registration**:
+An authenticated workspace-settings flow that verifies a WebAuthn attestation and attaches a new Passkey to the existing account.
+_Avoid_: Signup with passkey, passkey enrollment
+
 ## Decisions
 
 - `/login` should keep email-code login as the default surface and expose Password Login as an in-place Auth Method switch below GitHub.
@@ -60,3 +72,4 @@ _Avoid_: Callback URL, return URL
 - Password Reset must support Passwordless Accounts by creating the first Password Credential when none exists.
 - The web reset request surface is `/forgot-password`; emailed reset links land on `/reset?t=<token>`.
 - Forgot-password responses must not disclose whether an email belongs to an account.
+- Passkeys attach only to existing authenticated accounts (no signup-with-passkey). Discoverable "Sign in with a passkey" lives on `/login`, and users add or remove Passkeys from the workspace settings Security page.
