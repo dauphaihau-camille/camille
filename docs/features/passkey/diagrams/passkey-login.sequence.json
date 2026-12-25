@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Passkey Login Flow",
+    "locale": "en",
+    "output": "passkey-login.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "browser session", "icon": "person" },
+    { "id": "ui", "type": "frontend", "label": "Login UI", "sublabel": "Passkey button" },
+    { "id": "authenticator", "type": "external", "label": "Authenticator", "sublabel": "platform or security key" },
+    { "id": "api", "type": "backend", "label": "Passkey API", "sublabel": "auth endpoints" },
+    { "id": "webauthn", "type": "security", "label": "WebAuthn", "sublabel": "assertion verify" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "passkeys + challenges" }
+  ],
+  "segments": [
+    { "from": 146, "to": 288, "label": "Begin discoverable login" },
+    { "from": 298, "to": 420, "label": "Consume challenge" },
+    { "from": 430, "to": 710, "label": "Verify + issue session" }
+  ],
+  "messages": [
+    { "id": "select-passkey", "from": "user", "to": "ui", "y": 160, "label": "Select Passkey", "variant": "emphasis" },
+    { "id": "login-options", "from": "ui", "to": "api", "y": 190, "label": "POST /auth/passkey/login/options" },
+    { "id": "store-challenge", "from": "api", "to": "db", "y": 220, "label": "store authentication challenge" },
+    { "id": "challenge-id", "from": "db", "to": "api", "y": 248, "label": "challengeId", "variant": "return" },
+    { "id": "login-options-response", "from": "api", "to": "ui", "y": 278, "label": "challengeId + WebAuthn options", "variant": "return" },
+    { "id": "browser-prompt", "from": "ui", "to": "authenticator", "y": 310, "label": "startAuthentication(options)", "variant": "emphasis" },
+    { "id": "assertion", "from": "authenticator", "to": "ui", "y": 340, "label": "assertion credential", "variant": "return" },
+    { "id": "login-verify", "from": "ui", "to": "api", "y": 370, "label": "POST /auth/passkey/login/verify", "variant": "emphasis" },
+    { "id": "consume-challenge", "from": "api", "to": "db", "y": 404, "label": "consumeForLogin(challengeId)", "variant": "security", "note": "Single-use atomic update; unused + unexpired only" },
+    { "id": "consume-result", "from": "db", "to": "api", "y": 464, "label": "challenge or null", "variant": "return" },
+    { "id": "find-passkey", "from": "api", "to": "db", "y": 494, "label": "find passkey by credentialId" },
+    { "id": "passkey-record", "from": "db", "to": "api", "y": 522, "label": "public key + counter", "variant": "return" },
+    { "id": "verify-assertion", "from": "api", "to": "webauthn", "y": 552, "label": "verify assertion + origin", "variant": "security" },
+    { "id": "verify-result", "from": "webauthn", "to": "api", "y": 580, "label": "verified + newCounter", "variant": "return" },
+    { "id": "update-usage", "from": "api", "to": "db", "y": 610, "label": "update counter + lastUsedAt" },
+    { "id": "auth-success", "from": "api", "to": "ui", "y": 640, "label": "200 auth response + Set-Cookie", "variant": "return", "note": "Reuses IssueSessionUseCase; inactive user rejected" },
+    { "id": "redirect", "from": "ui", "to": "user", "y": 692, "label": "open workspace", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "ui", "from": 154, "to": 698, "type": "frontend" },
+    { "participant": "api", "from": 184, "to": 668, "type": "backend" },
+    { "participant": "db", "from": 214, "to": 616, "type": "database" },
+    { "participant": "authenticator", "from": 304, "to": 346, "type": "external" },
+    { "participant": "webauthn", "from": 546, "to": 586, "type": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Discoverable Login",
+      "items": [
+        "Login begins without an email or username identifier",
+        "The browser prompt chooses any passkey stored for the RP ID",
+        "Passkeys can still be used alongside email, password, Google, and GitHub sign-in"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Single-Use Challenge",
+      "items": [
+        "Login options create a five-minute authentication challenge in PostgreSQL",
+        "The verify path consumes the challenge before checking the assertion",
+        "Concurrent requests cannot both consume the same challenge"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Verify Then Issue Session",
+      "items": [
+        "The assertion is checked against the stored public key, counter, origin, and RP ID",
+        "A regressing signature counter is rejected as a failed verification",
+        "The existing IssueSessionUseCase issues the session and auth cookies"
+      ]
+    }
+  ]
+}

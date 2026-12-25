@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Passkey Registration Flow",
+    "locale": "en",
+    "output": "passkey-registration.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "type": "external", "label": "User", "sublabel": "signed-in account", "icon": "person" },
+    { "id": "panel", "type": "frontend", "label": "Security Panel", "sublabel": "settings page" },
+    { "id": "authenticator", "type": "external", "label": "Authenticator", "sublabel": "platform or security key" },
+    { "id": "api", "type": "backend", "label": "Passkey API", "sublabel": "auth endpoints" },
+    { "id": "webauthn", "type": "security", "label": "WebAuthn", "sublabel": "attestation verify" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "passkeys + challenges" }
+  ],
+  "segments": [
+    { "from": 146, "to": 424, "label": "Begin authenticated registration" },
+    { "from": 436, "to": 690, "label": "Consume challenge + verify" },
+    { "from": 694, "to": 832, "label": "Persist + refresh list" }
+  ],
+  "messages": [
+    { "id": "new-passkey", "from": "user", "to": "panel", "y": 160, "label": "New passkey", "variant": "emphasis" },
+    { "id": "register-options", "from": "panel", "to": "api", "y": 194, "label": "POST /auth/passkeys/register/options", "note": "Requires a signed-in user" },
+    { "id": "load-existing", "from": "api", "to": "db", "y": 244, "label": "load user's existing passkeys" },
+    { "id": "existing-credentials", "from": "db", "to": "api", "y": 272, "label": "credential IDs", "variant": "return" },
+    { "id": "generate-options", "from": "api", "to": "webauthn", "y": 302, "label": "generateRegistrationOptions" },
+    { "id": "generated-options", "from": "webauthn", "to": "api", "y": 330, "label": "challenge + options", "variant": "return" },
+    { "id": "store-challenge", "from": "api", "to": "db", "y": 360, "label": "store registration challenge" },
+    { "id": "challenge-id", "from": "db", "to": "api", "y": 388, "label": "challengeId", "variant": "return" },
+    { "id": "register-options-response", "from": "api", "to": "panel", "y": 418, "label": "challengeId + WebAuthn options", "variant": "return" },
+    { "id": "browser-prompt", "from": "panel", "to": "authenticator", "y": 450, "label": "startRegistration(options)", "variant": "emphasis" },
+    { "id": "attestation", "from": "authenticator", "to": "panel", "y": 480, "label": "attestation credential", "variant": "return" },
+    { "id": "register-verify", "from": "panel", "to": "api", "y": 510, "label": "POST /auth/passkeys/register/verify", "variant": "emphasis" },
+    { "id": "consume-challenge", "from": "api", "to": "db", "y": 544, "label": "consumeForRegistration(id, userId)", "variant": "security", "note": "Owner + type scoped; single-use + unexpired" },
+    { "id": "consume-result", "from": "db", "to": "api", "y": 604, "label": "challenge or null", "variant": "return" },
+    { "id": "verify-attestation", "from": "api", "to": "webauthn", "y": 634, "label": "verify registration + origin", "variant": "security" },
+    { "id": "verify-result", "from": "webauthn", "to": "api", "y": 662, "label": "verified public key + counter", "variant": "return" },
+    { "id": "insert-passkey", "from": "api", "to": "db", "y": 702, "label": "insert passkey (unique credentialId)", "note": "Duplicate credential returns 409" },
+    { "id": "stored-passkey", "from": "db", "to": "api", "y": 760, "label": "stored passkey", "variant": "return" },
+    { "id": "registration-response", "from": "api", "to": "panel", "y": 790, "label": "201 PasskeyDto", "variant": "return" },
+    { "id": "refresh-list", "from": "panel", "to": "user", "y": 820, "label": "toast + refresh list", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "panel", "from": 154, "to": 828, "type": "frontend" },
+    { "participant": "api", "from": 188, "to": 800, "type": "backend" },
+    { "participant": "db", "from": 238, "to": 770, "type": "database" },
+    { "participant": "authenticator", "from": 444, "to": 486, "type": "external" },
+    { "participant": "webauthn", "from": 628, "to": 668, "type": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Authenticated Registration Only",
+      "items": [
+        "Passkeys attach to an existing signed-in account; there is no signup-with-passkey flow",
+        "Registration options exclude credential IDs already stored by the account",
+        "Several passkeys can belong to one account, such as laptop and phone"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Single-Use Registration Challenge",
+      "items": [
+        "The challenge stores the registration type and owner user ID",
+        "Verify consumes it atomically for that user and type before verification",
+        "An expired, reused, or wrong-user challenge fails before attestation is accepted"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Verified Persistence",
+      "items": [
+        "Attestation verification checks the expected challenge, origin, and RP ID",
+        "Only verified public key, counter, transports, and optional device label are stored",
+        "credential_id is unique, so concurrent duplicate registration returns a conflict"
+      ]
+    }
+  ]
+}
