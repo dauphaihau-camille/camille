@@ -44,22 +44,6 @@ The canonical collaborative state is Yjs. REST-readable document fields are deri
 - Workspace members with read-only access can receive synchronized state but cannot send accepted document edits.
 - External public viewers and unauthenticated users are outside this collaborative editing flow unless a separate access model explicitly admits them.
 
-## Documents
-
-- [End-to-end flow](./flow.md)
-- [Document open](./flows/document-open.md)
-- [Local edit](./flows/local-edit.md)
-- [Remote update](./flows/remote-update.md)
-- [Offline and recovery](./flows/offline-and-recovery.md)
-- [Canonical and derived state](./flows/canonical-and-derived-state.md)
-- [Operational boundary](./flows/operational-boundary.md)
-- [Undo and redo](./flows/undo-redo.md)
-- [Normal edit undo and redo](./flows/undo-redo-normal-edit.md)
-- [Undo and redo command compensation](./flows/undo-redo-command-compensation.md)
-- [Archive subdocument undo and redo](./flows/archive-subdocument-undo-redo.md)
-- [Duplicate subdocument undo and redo](./flows/duplicate-subdocument-undo-redo.md)
-- [Undo and redo session boundaries](./flows/undo-redo-session-boundaries.md)
-
 ## Related Domain And Decision Docs
 
 - [Document Editing Context](../../domain/document-editing/CONTEXT.md)

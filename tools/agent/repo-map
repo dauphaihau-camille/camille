@@ -88,12 +88,6 @@ case "$topic" in
     print_topic \
       "AI Assistance" \
       "  docs/features/ai-assistance/README.md
-  docs/features/ai-assistance/flow.md
-  docs/features/ai-assistance/flows/session-lifecycle.md
-  docs/features/ai-assistance/flows/document-context.md
-  docs/features/ai-assistance/flows/streaming-response.md
-  docs/features/ai-assistance/flows/append-to-document.md
-  docs/features/ai-assistance/flows/billing-and-retention.md
   docs/domain/ai-assistance/CONTEXT.md
   docs/domain/document-editing/CONTEXT.md
   docs/domain/subscription-plans/CONTEXT.md
