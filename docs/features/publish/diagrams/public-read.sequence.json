@@ -18,10 +18,10 @@
     { "id": "page", "type": "frontend", "label": "Read Editor", "sublabel": "blocknote view" }
   ],
   "segments": [
-    { "from": 156, "to": 236, "label": "Anonymous page request" },
-    { "from": 240, "to": 590, "label": "Published row lookup + unavailable guards" },
-    { "from": 594, "to": 898, "label": "Resolve current content, breadcrumb, subdoc targets" },
-    { "from": 902, "to": 1112, "label": "Return + render read-only page" }
+    { "from": 156, "to": 236, "label": "Page request" },
+    { "from": 240, "to": 590, "label": "Row lookup + guards" },
+    { "from": 594, "to": 898, "label": "Content + breadcrumbs" },
+    { "from": 902, "to": 1112, "label": "Render read-only page" }
   ],
   "messages": [
     {

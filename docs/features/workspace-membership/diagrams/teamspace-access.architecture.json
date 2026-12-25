@@ -30,7 +30,7 @@
       "sublabel": "GET/POST workspace teamspaces · PATCH teamspace",
       "tag": "update endpoint not wired in web",
       "pos": [
-        320,
+        380,
         60
       ],
       "size": [
@@ -165,7 +165,7 @@
       "sublabel": "accessScope = teamspace",
       "tag": "document capability outcome",
       "pos": [
-        600,
+        760,
         620
       ],
       "size": [
@@ -351,7 +351,7 @@
       "id": "sidebar-create-only",
       "from": "web_sidebar",
       "to": "gap_update",
-      "label": "no edit or access-mode UI",
+      "label": "no edit UI",
       "variant": "dashed"
     }
   ],
