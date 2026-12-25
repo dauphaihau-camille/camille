@@ -1,0 +1,257 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Auth Session Lifecycle",
+    "output": "auth-session-lifecycle.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "session", "label": "Session & Cookies" },
+    { "id": "request", "label": "Web API Client" },
+    { "id": "refresh", "label": "Refresh On 401" },
+    { "id": "redirect", "label": "Login Redirect", "variant": "exception" },
+    { "id": "logout", "label": "Logout Revocation", "variant": "exception" }
+  ],
+  "mainPath": [
+    "login",
+    "cookies",
+    "protected_call",
+    "http_401",
+    "refresh_call",
+    "rotate_cookies"
+  ],
+  "nodes": [
+    {
+      "id": "login",
+      "lane": "session",
+      "col": 0,
+      "type": "external",
+      "label": "Login",
+      "sublabel": "issues session"
+    },
+    {
+      "id": "cookies",
+      "lane": "session",
+      "col": 1,
+      "type": "security",
+      "label": "Cookie Session",
+      "sublabel": "HttpOnly tokens"
+    },
+    {
+      "id": "protected_call",
+      "lane": "request",
+      "col": 2,
+      "type": "frontend",
+      "label": "Protected Request",
+      "sublabel": "client sends cookies"
+    },
+    {
+      "id": "http_401",
+      "lane": "request",
+      "col": 3,
+      "type": "security",
+      "label": "401 Response",
+      "sublabel": "invalid access token"
+    },
+    {
+      "id": "refresh_call",
+      "lane": "refresh",
+      "col": 4,
+      "type": "backend",
+      "label": "POST /auth/refresh",
+      "sublabel": "one attempt"
+    },
+    {
+      "id": "rotate_cookies",
+      "lane": "session",
+      "col": 5,
+      "type": "security",
+      "label": "Rotate + Retry",
+      "sublabel": "reissue cookies · retry once"
+    },
+    {
+      "id": "login_redirect",
+      "lane": "redirect",
+      "col": 5,
+      "type": "security",
+      "label": "Login Redirect",
+      "sublabel": "to /login?redirectTo=..."
+    },
+    {
+      "id": "skip_refresh",
+      "lane": "request",
+      "col": 4,
+      "type": "security",
+      "label": "Skip Refresh",
+      "sublabel": "excluded paths"
+    },
+    {
+      "id": "logout",
+      "lane": "logout",
+      "col": 0,
+      "type": "external",
+      "label": "Logout",
+      "sublabel": "web action"
+    },
+    {
+      "id": "logout_api",
+      "lane": "logout",
+      "col": 1,
+      "type": "backend",
+      "label": "POST /auth/logout",
+      "sublabel": "revoke session"
+    },
+    {
+      "id": "logout_clear",
+      "lane": "logout",
+      "col": 2,
+      "type": "security",
+      "label": "Clear Cookies",
+      "sublabel": "remove auth cookies"
+    },
+    {
+      "id": "logout_redirect",
+      "lane": "logout",
+      "col": 3,
+      "type": "security",
+      "label": "Logged Out",
+      "sublabel": "goes to /login"
+    },
+    {
+      "id": "revoked_session",
+      "lane": "logout",
+      "col": 4,
+      "type": "security",
+      "label": "Revoked Session",
+      "sublabel": "refresh rejected"
+    }
+  ],
+  "edges": [
+    {
+      "id": "login-issues-cookies",
+      "from": "login",
+      "to": "cookies",
+      "label": "issues session cookies",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "cookies-attached",
+      "from": "cookies",
+      "to": "protected_call",
+      "label": "cookies attached",
+      "role": "main"
+    },
+    {
+      "id": "protected-401",
+      "from": "protected_call",
+      "to": "http_401",
+      "label": "access rejected",
+      "role": "main"
+    },
+    {
+      "id": "trigger-refresh",
+      "from": "http_401",
+      "to": "refresh_call",
+      "label": "trigger one refresh",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "excluded-path",
+      "from": "http_401",
+      "to": "skip_refresh",
+      "label": "excluded endpoint",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "refresh-rotates",
+      "from": "refresh_call",
+      "to": "rotate_cookies",
+      "label": "valid refresh + token hash",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "refresh-revoked",
+      "from": "refresh_call",
+      "to": "revoked_session",
+      "label": "revoked/expired session or mismatch",
+      "variant": "dashed",
+      "role": "error"
+    },
+    {
+      "id": "revoked-redirects",
+      "from": "revoked_session",
+      "to": "login_redirect",
+      "label": "refresh fails → onUnauthorized",
+      "variant": "emphasis",
+      "role": "error"
+    },
+    {
+      "id": "logout-revokes",
+      "from": "logout",
+      "to": "logout_api",
+      "label": "sign out",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "logout-clears",
+      "from": "logout_api",
+      "to": "logout_clear",
+      "label": "session revoked",
+      "role": "main"
+    },
+    {
+      "id": "clear-redirects",
+      "from": "logout_clear",
+      "to": "logout_redirect",
+      "label": "clear cookies",
+      "role": "main"
+    },
+    {
+      "id": "logout-marks-revoked",
+      "from": "logout_api",
+      "to": "revoked_session",
+      "label": "marks revokedAt",
+      "variant": "dashed",
+      "role": "branch"
+    }
+  ],
+  "semanticChecks": {
+    "allowedRoots": ["login", "logout"],
+    "allowedTerminals": ["skip_refresh", "rotate_cookies", "login_redirect", "logout_redirect"]
+  },
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Cookie Session",
+      "items": [
+        "Login, signup, email verification, OAuth callbacks, passkey login, refresh, and password reset all set HttpOnly accessToken and refreshToken cookies",
+        "Protected API routes accept a bearer token or the access cookie; JWT validation loads the session and requires an unrevoked, unexpired session for an active user",
+        "Protected web route handlers redirect to /login?redirectTo=<current-path> when neither auth cookie is present"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "One Refresh Retry",
+      "items": [
+        "The web API client refreshes once on a 401 response and retries the original request with x-auth-refresh-retry: 1",
+        "Refresh is skipped for /auth/login, /auth/refresh, and /auth/email/verify; a retried 401 is returned without another refresh",
+        "POST /v1/auth/refresh verifies the refresh JWT against the stored session and token hash, rotates the token, and reissues cookies"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Revocation + Failure Redirect",
+      "items": [
+        "When refresh fails, the API client calls onUnauthorized and redirects to /login?redirectTo=<current-path>",
+        "POST /v1/auth/logout revokes the current session and clears auth cookies; the web logout action redirects to /login?loggedOut=1",
+        "Revoked or expired sessions fail guarded requests with 401 and fail refresh with 401, including a token-hash mismatch"
+      ]
+    }
+  ]
+}

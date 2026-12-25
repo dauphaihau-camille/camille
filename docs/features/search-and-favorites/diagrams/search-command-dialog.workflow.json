@@ -1,0 +1,240 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Search Command Dialog",
+    "output": "search-command-dialog.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    {
+      "id": "entry",
+      "label": "Trigger"
+    },
+    {
+      "id": "dialog",
+      "label": "Search Dialog"
+    },
+    {
+      "id": "api",
+      "label": "Search API"
+    },
+    {
+      "id": "states",
+      "label": "Render States"
+    },
+    {
+      "id": "outcome",
+      "label": "Selection Outcome"
+    },
+    {
+      "id": "guards",
+      "label": "Gates & Edge Cases",
+      "variant": "exception"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "open_trigger",
+      "lane": "entry",
+      "col": 0,
+      "type": "frontend",
+      "label": "Open Search",
+      "sublabel": "⌘K or sidebar Search"
+    },
+    {
+      "id": "command_dialog",
+      "lane": "dialog",
+      "col": 1,
+      "type": "frontend",
+      "label": "Command Dialog",
+      "sublabel": "open · filtering off"
+    },
+    {
+      "id": "command_input",
+      "lane": "dialog",
+      "col": 2,
+      "type": "frontend",
+      "label": "Search Input",
+      "sublabel": "searchValue + query"
+    },
+    {
+      "id": "debounce",
+      "lane": "dialog",
+      "col": 3,
+      "type": "frontend",
+      "label": "400 ms Debounce",
+      "sublabel": "wait 400 ms"
+    },
+    {
+      "id": "query_value",
+      "lane": "dialog",
+      "col": 4,
+      "type": "frontend",
+      "label": "searchQueryValue",
+      "sublabel": "committed · limit 12"
+    },
+    {
+      "id": "open_gate",
+      "lane": "guards",
+      "col": 4,
+      "type": "security",
+      "label": "isSearchOpen Gate",
+      "sublabel": "open while dialog shows",
+      "icon": "security"
+    },
+    {
+      "id": "search_api",
+      "lane": "api",
+      "col": 5,
+      "type": "backend",
+      "label": "GET Search Documents",
+      "sublabel": "workspace search endpoint"
+    },
+    {
+      "id": "loading",
+      "lane": "states",
+      "col": 4,
+      "type": "frontend",
+      "label": "Loading State",
+      "sublabel": "four skeleton rows"
+    },
+    {
+      "id": "results",
+      "lane": "states",
+      "col": 5,
+      "type": "frontend",
+      "label": "Result Items",
+      "sublabel": "title · breadcrumb · snippet"
+    },
+    {
+      "id": "empty",
+      "lane": "guards",
+      "col": 5,
+      "type": "frontend",
+      "label": "Empty State",
+      "sublabel": "\"No documents found.\""
+    },
+    {
+      "id": "select_navigate",
+      "lane": "outcome",
+      "col": 5,
+      "type": "frontend",
+      "label": "Select Result",
+      "sublabel": "close · reset · navigate",
+      "icon": "success"
+    }
+  ],
+  "edges": [
+    {
+      "id": "open-dialog",
+      "from": "open_trigger",
+      "to": "command_dialog",
+      "label": "openSearch / setIsSearchOpen(true)",
+      "role": "main"
+    },
+    {
+      "id": "type-input",
+      "from": "command_dialog",
+      "to": "command_input",
+      "label": "onValueChange",
+      "role": "main"
+    },
+    {
+      "id": "schedule-debounce",
+      "from": "command_input",
+      "to": "debounce",
+      "label": "schedule trimmed value",
+      "role": "main"
+    },
+    {
+      "id": "commit-query",
+      "from": "debounce",
+      "to": "query_value",
+      "label": "after 400 ms",
+      "role": "main"
+    },
+    {
+      "id": "fetch-query",
+      "from": "query_value",
+      "to": "search_api",
+      "label": "GET q + limit 12",
+      "role": "main"
+    },
+    {
+      "id": "gate-fetch",
+      "from": "open_gate",
+      "to": "search_api",
+      "label": "fetch only while open",
+      "variant": "dashed",
+      "role": "branch"
+    },
+    {
+      "id": "request-loading",
+      "from": "search_api",
+      "to": "loading",
+      "label": "request pending",
+      "role": "async"
+    },
+    {
+      "id": "loading-results",
+      "from": "loading",
+      "to": "results",
+      "label": "matches returned",
+      "role": "main"
+    },
+    {
+      "id": "loading-empty",
+      "from": "loading",
+      "to": "empty",
+      "label": "zero matches",
+      "role": "branch"
+    },
+    {
+      "id": "select-item",
+      "from": "results",
+      "to": "select_navigate",
+      "label": "onSelect",
+      "role": "main"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Open & Debounce",
+      "items": [
+        "Sidebar Search button and Meta+K / Ctrl+K both open the same command dialog through the workspace shortcuts provider",
+        "Keydown handling ignores defaultPrevented and repeat events before opening on primary modifier + k",
+        "Input changes update searchValue immediately while the trimmed query commits after a 400 ms debounce",
+        "Closing the dialog clears searchValue and searchQueryValue and cancels any scheduled debounce update"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Fetch Scope",
+      "items": [
+        "The search query requests limit 12 and is enabled only while the dialog is open",
+        "Empty query loads recent visits; non-empty trimmed query loads matching documents through the same endpoint",
+        "shouldFilter is false so the command dialog does not apply client-side filtering on top of server results"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "States & Result Items",
+      "items": [
+        "Loading renders four skeleton rows inside the Results or Recent group",
+        "No results renders the empty state with No documents found.",
+        "Result items show content or file icon, title, formatted breadcrumb, updater name, relative edit time, and highlighted matched_text when present",
+        "Group heading is Results when the input is non-empty and Recent when empty"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Selection & Navigation",
+      "items": [
+        "Selecting a result closes the dialog, resets the search state, and pushes the workspace document route using the result public_id and title",
+        "A result item value joins title, breadcrumb, updater, matched_text, and document_id for command item semantics"
+      ]
+    }
+  ]
+}

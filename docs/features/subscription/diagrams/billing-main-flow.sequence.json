@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Billing Main Flow",
+    "output": "billing-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Workspace User", "sublabel": "owner · admin · member", "icon": "person" },
+    { "id": "page", "type": "frontend", "label": "Billing Tab", "sublabel": "Settings · BillingPanel" },
+    { "id": "api", "type": "backend", "label": "Subscription API", "sublabel": "GET · checkout · cancel" },
+    { "id": "store", "type": "database", "label": "Subscription Store", "sublabel": "workspace_subscriptions" },
+    { "id": "provider", "type": "external", "label": "Stripe Checkout", "sublabel": "hosted billing provider" },
+    { "id": "webhook", "type": "backend", "label": "Billing Webhook", "sublabel": "stripe subscription events" }
+  ],
+  "segments": [
+    { "from": 148, "to": 326, "label": "Load billing summary" },
+    { "from": 336, "to": 570, "label": "Owner/admin starts Plus checkout" },
+    { "from": 578, "to": 812, "label": "Provider return + summary re-fetch" },
+    { "from": 820, "to": 1144, "label": "Owner cancels Plus at period end" },
+    { "from": 1152, "to": 1386, "label": "Webhook commits paid state + UI refresh" },
+    { "from": 1404, "to": 1586, "label": "Role-denied + validation branches" }
+  ],
+  "messages": [
+    { "id": "open-billing", "from": "member", "to": "page", "y": 164, "label": "open Settings → Billing", "variant": "emphasis" },
+    { "id": "get-summary", "from": "page", "to": "api", "y": 194, "label": "GET /v1/workspaces/:workspaceId/subscription" },
+    { "id": "read-summary", "from": "api", "to": "store", "y": 224, "label": "read subscription + count seats and blocks" },
+    { "id": "summary-row", "from": "store", "to": "api", "y": 254, "label": "plan, status, seat_count, block_count, block_limit", "variant": "return" },
+    { "id": "summary-response", "from": "api", "to": "page", "y": 284, "label": "SubscriptionSummary (Cache-Control: no-store)", "variant": "return" },
+    { "id": "render-billing", "from": "page", "to": "member", "y": 314, "label": "render plan, seats, status, allowed actions", "variant": "return" },
+
+    { "id": "click-upgrade", "from": "member", "to": "page", "y": 348, "label": "click Upgrade now" },
+    { "id": "post-checkout", "from": "page", "to": "api", "y": 378, "label": "POST /v1/workspaces/:workspaceId/subscription/checkout" },
+    { "id": "checkout-seats", "from": "api", "to": "store", "y": 408, "label": "countBillableMembers + getOrCreateFreeSubscription" },
+    { "id": "checkout-seat-count", "from": "store", "to": "api", "y": 438, "label": "seatCount", "variant": "return" },
+    { "id": "start-checkout", "from": "api", "to": "provider", "y": 468, "label": "startPlusCheckout(workspaceId, seatCount, returnUrl)" },
+    { "id": "checkout-session", "from": "provider", "to": "api", "y": 498, "label": "sessionId + checkoutUrl", "variant": "return" },
+    { "id": "checkout-response", "from": "api", "to": "page", "y": 528, "label": "201 { session_id, checkout_url, expires_at }", "variant": "return" },
+    { "id": "redirect-checkout", "from": "page", "to": "member", "y": 558, "label": "window.location.assign(checkoutUrl)", "variant": "emphasis" },
+
+    { "id": "complete-payment", "from": "member", "to": "provider", "y": 590, "label": "complete payment on hosted checkout" },
+    { "id": "return-redirect", "from": "provider", "to": "member", "y": 620, "label": "redirect to return_url ?checkout=success", "variant": "return" },
+    { "id": "reload-billing", "from": "member", "to": "page", "y": 650, "label": "Billing page reloads on return" },
+    { "id": "refetch-summary", "from": "page", "to": "api", "y": 680, "label": "GET /v1/workspaces/:workspaceId/subscription (re-fetch)" },
+    { "id": "refetch-read", "from": "api", "to": "store", "y": 710, "label": "read persisted subscription" },
+    { "id": "refetch-row", "from": "store", "to": "api", "y": 740, "label": "current plan + status", "variant": "return" },
+    { "id": "refetch-response", "from": "api", "to": "page", "y": 770, "label": "SubscriptionSummary", "variant": "return" },
+    { "id": "render-persisted", "from": "page", "to": "member", "y": 800, "label": "render persisted plan and status only", "variant": "return" },
+
+    { "id": "click-cancel", "from": "member", "to": "page", "y": 832, "label": "click Cancel Plus" },
+    { "id": "post-cancel", "from": "page", "to": "api", "y": 862, "label": "POST /v1/workspaces/:workspaceId/subscription/cancel" },
+    { "id": "cancel-load", "from": "api", "to": "store", "y": 892, "label": "load subscription (lazy Free if missing)" },
+    { "id": "cancel-row", "from": "store", "to": "api", "y": 922, "label": "plan + providerSubscriptionId", "variant": "return" },
+    { "id": "schedule-cancel", "from": "api", "to": "provider", "y": 952, "label": "scheduleCancellation(providerSubscriptionId)" },
+    { "id": "cancel-scheduled", "from": "provider", "to": "api", "y": 982, "label": "cancellation scheduled", "variant": "return" },
+    { "id": "cancel-persist", "from": "api", "to": "store", "y": 1012, "label": "status = canceling, cancel_at_period_end = true" },
+    { "id": "cancel-response", "from": "api", "to": "page", "y": 1042, "label": "200 SubscriptionSummary", "variant": "return" },
+    { "id": "cancel-invalidate", "from": "page", "to": "api", "y": 1072, "label": "invalidate summary query → re-fetch summary" },
+    { "id": "cancel-refetch", "from": "api", "to": "page", "y": 1102, "label": "canceling summary", "variant": "return" },
+    { "id": "render-canceling", "from": "page", "to": "member", "y": 1132, "label": "render Cancels at period end + Cancellation scheduled", "variant": "return" },
+
+    { "id": "send-webhook", "from": "provider", "to": "webhook", "y": 1164, "label": "send signed subscription event" },
+    { "id": "webhook-persist", "from": "webhook", "to": "store", "y": 1194, "label": "verify signature → map status → update subscription" },
+    { "id": "webhook-persisted", "from": "store", "to": "webhook", "y": 1224, "label": "persisted", "variant": "return" },
+    { "id": "webhook-ack", "from": "webhook", "to": "provider", "y": 1254, "label": "200 { event_id, event_type, handled: true }", "variant": "return" },
+    { "id": "reload-after-webhook", "from": "member", "to": "page", "y": 1284, "label": "reload Billing after webhook persists" },
+    { "id": "summary-after-webhook", "from": "page", "to": "api", "y": 1314, "label": "GET /v1/workspaces/:workspaceId/subscription" },
+    { "id": "paid-summary", "from": "api", "to": "page", "y": 1344, "label": "plan plus · status active · unlimited entitlements", "variant": "return" },
+    { "id": "render-plus", "from": "page", "to": "member", "y": 1374, "label": "render Plus active", "variant": "return" },
+
+    { "id": "member-checkout", "from": "member", "to": "api", "y": 1426, "label": "POST checkout as regular member", "variant": "dashed" },
+    { "id": "member-checkout-denied", "from": "api", "to": "member", "y": 1456, "label": "403 SUBSCRIPTION_PERMISSION_DENIED", "variant": "security" },
+    { "id": "admin-cancel", "from": "member", "to": "api", "y": 1486, "label": "POST cancel as admin or member", "variant": "dashed" },
+    { "id": "admin-cancel-denied", "from": "api", "to": "member", "y": 1516, "label": "403 SUBSCRIPTION_PERMISSION_DENIED (owner only)", "variant": "security" },
+    { "id": "bad-input", "from": "member", "to": "api", "y": 1546, "label": "invalid return_url or non-member workspace", "variant": "dashed" },
+    { "id": "bad-input-denied", "from": "api", "to": "member", "y": 1576, "label": "400 SUBSCRIPTION_INVALID_RETURN_URL / 404 SUBSCRIPTION_WORKSPACE_NOT_FOUND", "variant": "security" }
+  ],
+  "activations": [
+    { "participant": "page", "from": 158, "to": 324, "type": "frontend" },
+    { "participant": "page", "from": 342, "to": 564, "type": "frontend" },
+    { "participant": "page", "from": 644, "to": 806, "type": "frontend" },
+    { "participant": "page", "from": 826, "to": 1138, "type": "frontend" },
+    { "participant": "page", "from": 1278, "to": 1380, "type": "frontend" },
+    { "participant": "api", "from": 188, "to": 290, "type": "backend" },
+    { "participant": "api", "from": 372, "to": 534, "type": "backend" },
+    { "participant": "api", "from": 674, "to": 776, "type": "backend" },
+    { "participant": "api", "from": 856, "to": 1078, "type": "backend" },
+    { "participant": "api", "from": 1096, "to": 1108, "type": "backend" },
+    { "participant": "api", "from": 1308, "to": 1350, "type": "backend" },
+    { "participant": "api", "from": 1420, "to": 1582, "type": "backend" },
+    { "participant": "store", "from": 218, "to": 260, "type": "database" },
+    { "participant": "store", "from": 402, "to": 444, "type": "database" },
+    { "participant": "store", "from": 704, "to": 746, "type": "database" },
+    { "participant": "store", "from": 886, "to": 928, "type": "database" },
+    { "participant": "store", "from": 1006, "to": 1018, "type": "database" },
+    { "participant": "store", "from": 1188, "to": 1230, "type": "database" },
+    { "participant": "provider", "from": 462, "to": 504, "type": "external" },
+    { "participant": "provider", "from": 584, "to": 626, "type": "external" },
+    { "participant": "provider", "from": 946, "to": 988, "type": "external" },
+    { "participant": "provider", "from": 1158, "to": 1260, "type": "external" },
+    { "participant": "webhook", "from": 1158, "to": 1260, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Summary Read Path",
+      "items": [
+        "Billing tab loads GET /v1/workspaces/:workspaceId/subscription with no-store caching",
+        "Summary returns plan, status, seat count, block count, block limit, entitlements, period, cancel flag, and provider status",
+        "Any workspace member can view the billing tab; action buttons depend on role"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Checkout Is Not Activation",
+      "items": [
+        "Owners and admins create a Stripe checkout session for the current seat count and redirect the browser",
+        "Returning to the success URL only reloads the billing page; it does not prove payment",
+        "Plus state appears only after the verified webhook persists subscription state and the summary is fetched again"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Cancellation And Role Boundaries",
+      "items": [
+        "Only owners cancel Plus; the API schedules provider cancel_at_period_end and stores canceling",
+        "Admins can start checkout but cannot cancel; regular members see disabled actions and role-limited copy",
+        "The API independently enforces role checks with 403 SUBSCRIPTION_PERMISSION_DENIED"
+      ]
+    }
+  ]
+}

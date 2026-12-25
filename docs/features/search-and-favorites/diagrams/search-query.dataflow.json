@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Search Query Data Flow",
+    "output": "search-query.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Request" },
+    { "label": "Normalize" },
+    { "label": "Retrieve" },
+    { "label": "Filter & Enrich" },
+    { "label": "Outputs" }
+  ],
+  "nodes": [
+    {
+      "id": "request",
+      "type": "frontend",
+      "label": "Search Request",
+      "sublabel": "q + limit (default 20)",
+      "stage": 0,
+      "row": 0,
+      "tag": "no-store"
+    },
+    {
+      "id": "empty_branch",
+      "type": "backend",
+      "label": "Empty / Blank q",
+      "sublabel": "no full-text query",
+      "stage": 1,
+      "row": 0
+    },
+    {
+      "id": "prefix_query",
+      "type": "backend",
+      "label": "Prefix TSQuery",
+      "sublabel": "tokens · token:* AND",
+      "stage": 1,
+      "row": 1,
+      "tag": "simple"
+    },
+    {
+      "id": "recent_visits",
+      "type": "database",
+      "label": "document_visits",
+      "sublabel": "last_visited_at desc",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "search_vector",
+      "type": "database",
+      "label": "search_vector",
+      "sublabel": "title A + body B",
+      "stage": 2,
+      "row": 1,
+      "tag": "PostgreSQL"
+    },
+    {
+      "id": "access_resolver",
+      "type": "security",
+      "label": "Access Resolver",
+      "sublabel": "canView per candidate",
+      "stage": 3,
+      "row": 0
+    },
+    {
+      "id": "matched_text",
+      "type": "backend",
+      "label": "Matched Snippet",
+      "sublabel": "literal hit · ~160 chars",
+      "stage": 3,
+      "row": 1
+    },
+    {
+      "id": "breadcrumb",
+      "type": "backend",
+      "label": "Breadcrumb Path",
+      "sublabel": "teamspace + ancestors",
+      "stage": 4,
+      "row": 0
+    },
+    {
+      "id": "summary",
+      "type": "frontend",
+      "label": "Result Summaries",
+      "sublabel": "visible docs + fields",
+      "stage": 4,
+      "row": 1,
+      "tag": "visible only"
+    }
+  ],
+  "flows": [
+    {
+      "id": "request-empty",
+      "from": "request",
+      "to": "empty_branch",
+      "label": "blank",
+      "classification": "branch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "request-prefix",
+      "from": "request",
+      "to": "prefix_query",
+      "label": "non-empty",
+      "classification": "branch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "empty-to-visits",
+      "from": "empty_branch",
+      "to": "recent_visits",
+      "label": "read visits",
+      "classification": "recent path"
+    },
+    {
+      "id": "prefix-to-fts",
+      "from": "prefix_query",
+      "to": "search_vector",
+      "label": "tsquery",
+      "classification": "full-text path"
+    },
+    {
+      "id": "visits-to-access",
+      "from": "recent_visits",
+      "to": "access_resolver",
+      "label": "visits",
+      "classification": "access filter"
+    },
+    {
+      "id": "fts-to-access",
+      "from": "search_vector",
+      "to": "access_resolver",
+      "label": "matches",
+      "classification": "access filter"
+    },
+    {
+      "id": "fts-to-snippet",
+      "from": "search_vector",
+      "to": "matched_text",
+      "label": "snippet",
+      "classification": "snippet",
+      "variant": "dashed"
+    },
+    {
+      "id": "access-to-breadcrumb",
+      "from": "access_resolver",
+      "to": "breadcrumb",
+      "label": "hierarchy",
+      "classification": "summary field"
+    },
+    {
+      "id": "access-to-summary",
+      "from": "access_resolver",
+      "to": "summary",
+      "label": "visible docs",
+      "classification": "visible docs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "snippet-to-summary",
+      "from": "matched_text",
+      "to": "summary",
+      "label": "matched_text",
+      "classification": "summary field"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Query Normalization",
+      "items": [
+        "The workspace is resolved from the current user's accessible workspaces by id or slug; otherwise SEARCH_WORKSPACE_NOT_FOUND",
+        "A missing or whitespace-only trimmed q takes the recent-visits path and never runs a full-text query",
+        "Non-empty q is lowercased, split on whitespace, stripped to [a-z0-9_-] tokens, and turned into an AND query of prefix terms",
+        "A query with no surviving tokens produces no full-text matches"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Full-Text Retrieval",
+      "items": [
+        "search_vector combines document title at weight A with extracted body search_text at weight B using the simple configuration",
+        "Archived documents are excluded; matching is ordered by title match first, then ts_rank_cd descending, then updated_at descending",
+        "The requested limit is passed to the repository; the recent-visits path orders by last_visited_at descending with default limit 20",
+        "Visits are recorded when a document is opened through the authenticated document detail read flow"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Visibility Gate",
+      "items": [
+        "Both search paths run every candidate through DocumentAccessResolver before returning summaries",
+        "Resolver inputs include workspace role, document ownership, teamspace access mode and member role, active direct document grants, and workspace-member access settings",
+        "Only documents with canView = true appear in the response; inaccessible documents are dropped before mapping summaries"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Breadcrumb And Matched Text",
+      "items": [
+        "breadcrumb_path is the teamspace name when present followed by active ancestor titles from root to parent",
+        "matched_text locates the trimmed query as a case-insensitive literal substring in search_text and clips around it to about 160 characters with ellipses",
+        "matched_text is omitted when the raw query is not found in search_text or no body text exists, even when full-text matching succeeded",
+        "visited_at is populated only for results from the recent-visits path"
+      ]
+    }
+  ]
+}

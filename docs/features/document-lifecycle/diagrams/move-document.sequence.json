@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Move Document",
+    "output": "move-document.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "editor", "type": "external", "label": "Editor", "sublabel": "drag / move" },
+    { "id": "moveUi", "type": "frontend", "label": "Tree UI", "sublabel": "move request" },
+    { "id": "moveApi", "type": "backend", "label": "Move API", "sublabel": "POST move" },
+    { "id": "accessService", "type": "security", "label": "Access Check", "sublabel": "assertCanEdit" },
+    { "id": "navRepo", "type": "database", "label": "Nav Repo", "sublabel": "parent lookup" },
+    { "id": "treeService", "type": "backend", "label": "Tree Service", "sublabel": "cycle + sortKey" },
+    { "id": "commandRepo", "type": "database", "label": "Doc Repo", "sublabel": "lock + save" },
+    { "id": "audit", "type": "backend", "label": "Audit", "sublabel": "document.moved" }
+  ],
+  "segments": [
+    { "from": 148, "to": 250, "label": "Authorize + lock version" },
+    { "from": 260, "to": 420, "label": "Validate destination" },
+    { "from": 430, "to": 610, "label": "Resolve sortKey + rebalance" },
+    { "from": 620, "to": 890, "label": "Propagate teamspace + audit" }
+  ],
+  "messages": [
+    { "id": "move-action", "from": "editor", "to": "moveUi", "y": 160, "label": "move document", "variant": "emphasis" },
+    { "id": "move-request", "from": "moveUi", "to": "moveApi", "y": 195, "label": "POST /documents/:id/move", "variant": "emphasis" },
+    { "id": "find-document", "from": "moveApi", "to": "commandRepo", "y": 230, "label": "find document + workspace" },
+    { "id": "assert-edit", "from": "moveApi", "to": "accessService", "y": 265, "label": "assertCanEdit" },
+    { "id": "edit-denied", "from": "accessService", "to": "moveApi", "y": 300, "label": "permission denied", "variant": "security" },
+    { "id": "lock-version", "from": "moveApi", "to": "commandRepo", "y": 335, "label": "lockDocumentVersion(version)" },
+    { "id": "version-conflict", "from": "commandRepo", "to": "moveApi", "y": 370, "label": "version conflict", "variant": "security" },
+    { "id": "find-parent", "from": "moveApi", "to": "navRepo", "y": 405, "label": "find parent document" },
+    { "id": "parent-missing", "from": "navRepo", "to": "moveApi", "y": 440, "label": "parent not found", "variant": "security" },
+    { "id": "cycle-check", "from": "moveApi", "to": "treeService", "y": 475, "label": "isDescendantOf(parent, document)" },
+    { "id": "cycle-rejected", "from": "treeService", "to": "moveApi", "y": 515, "label": "descendant move rejected", "variant": "security" },
+    { "id": "resolve-teamspace", "from": "moveApi", "to": "commandRepo", "y": 545, "label": "resolve destination teamspace" },
+    { "id": "teamspace-missing", "from": "commandRepo", "to": "moveApi", "y": 585, "label": "unknown teamspace rejected", "variant": "security" },
+    { "id": "resolve-sort-key", "from": "moveApi", "to": "treeService", "y": 615, "label": "resolveSortKeyForMove", "variant": "emphasis" },
+    { "id": "rebalance-siblings", "from": "treeService", "to": "commandRepo", "y": 655, "label": "rebalance siblings when no gap", "variant": "dashed" },
+    { "id": "sort-key-return", "from": "treeService", "to": "moveApi", "y": 695, "label": "resolved sortKey", "variant": "return" },
+    { "id": "find-descendants", "from": "moveApi", "to": "treeService", "y": 730, "label": "findDescendants(documentId)" },
+    { "id": "propagate-teamspace", "from": "moveApi", "to": "commandRepo", "y": 765, "label": "set teamspace on all descendants", "variant": "emphasis" },
+    { "id": "save-subtree", "from": "moveApi", "to": "commandRepo", "y": 805, "label": "saveDocuments(document + descendants)" },
+    { "id": "record-audit", "from": "moveApi", "to": "audit", "y": 840, "label": "record document.moved" },
+    { "id": "move-return", "from": "moveApi", "to": "moveUi", "y": 875, "label": "moved DocumentSummary", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "moveUi", "from": 154, "to": 205, "type": "frontend" },
+    { "participant": "moveApi", "from": 189, "to": 885, "type": "backend" },
+    { "participant": "accessService", "from": 259, "to": 310, "type": "security" },
+    { "participant": "commandRepo", "from": 224, "to": 242, "type": "database" },
+    { "participant": "commandRepo", "from": 329, "to": 380, "type": "database" },
+    { "participant": "commandRepo", "from": 539, "to": 600, "type": "database" },
+    { "participant": "commandRepo", "from": 649, "to": 665, "type": "database" },
+    { "participant": "commandRepo", "from": 759, "to": 815, "type": "database" },
+    { "participant": "navRepo", "from": 399, "to": 450, "type": "database" },
+    { "participant": "treeService", "from": 469, "to": 510, "type": "backend" },
+    { "participant": "treeService", "from": 609, "to": 705, "type": "backend" },
+    { "participant": "treeService", "from": 724, "to": 740, "type": "backend" },
+    { "participant": "audit", "from": 834, "to": 850, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Move Inputs And Guards",
+      "items": [
+        "Move accepts parentDocumentId, teamspaceId, index, and optimistic version",
+        "Edit capability is required and the document version is locked",
+        "Parent must exist in the same workspace and cannot be a descendant of the moved document",
+        "Destination teamspace must exist in the workspace; parent teamspace wins over the input"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Sort Key Ordering",
+      "items": [
+        "Appending at or past the end places the document after the last sibling",
+        "Moving to the front places it before the first sibling",
+        "A gap larger than one uses the midpoint; otherwise siblings are rebalanced to spaced sort keys"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Subtree Propagation",
+      "items": [
+        "The destination teamspace is applied to the moved document and every descendant",
+        "The moved document and descendants are saved together",
+        "Audit records document.moved with workspace, parent, and teamspace ids"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Passkey API Boundary",
+    "output": "passkey-api-boundary.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "web_login",
+      "type": "frontend",
+      "label": "Web /login",
+      "sublabel": "email code · password · Google/GitHub",
+      "tag": "no passkey control",
+      "pos": [40, 50],
+      "size": [150, 66]
+    },
+    {
+      "id": "web_gap",
+      "type": "security",
+      "label": "Passkey Web UI",
+      "sublabel": "not implemented in the web app",
+      "tag": "documented boundary",
+      "pos": [230, 50],
+      "size": [150, 66]
+    },
+    {
+      "id": "web_settings",
+      "type": "frontend",
+      "label": "Workspace Settings",
+      "sublabel": "General · Members · Billing",
+      "tag": "no Security page",
+      "pos": [420, 50],
+      "size": [160, 66]
+    },
+    {
+      "id": "register_endpoints",
+      "type": "backend",
+      "label": "Registration Endpoints",
+      "sublabel": "POST /v1/auth/passkeys/register/options + /verify",
+      "tag": "JWT guarded",
+      "pos": [40, 230],
+      "size": [190, 76]
+    },
+    {
+      "id": "manage_endpoints",
+      "type": "backend",
+      "label": "Management Endpoints",
+      "sublabel": "GET · PATCH · DELETE /v1/auth/passkeys",
+      "tag": "current user only",
+      "pos": [250, 230],
+      "size": [190, 76]
+    },
+    {
+      "id": "login_endpoints",
+      "type": "backend",
+      "label": "Discoverable Login Endpoints",
+      "sublabel": "POST /v1/auth/passkey/login/options + /verify",
+      "tag": "unauthenticated",
+      "pos": [620, 230],
+      "size": [200, 76]
+    },
+    {
+      "id": "webauthn",
+      "type": "security",
+      "label": "WebAuthn Verifier",
+      "sublabel": "attestation/assertion · origin + RP ID checks",
+      "tag": "SimpleWebAuthn",
+      "pos": [240, 410],
+      "size": [200, 70]
+    },
+    {
+      "id": "session_issue",
+      "type": "security",
+      "label": "Session Issuance",
+      "sublabel": "IssueSessionUseCase + Set-Cookie",
+      "tag": "shared auth session",
+      "pos": [620, 410],
+      "size": [200, 70]
+    },
+    {
+      "id": "challenges",
+      "type": "database",
+      "label": "webauthn_challenges",
+      "sublabel": "single-use · 5-minute TTL",
+      "tag": "atomic consume",
+      "pos": [250, 570],
+      "size": [180, 66]
+    },
+    {
+      "id": "passkeys",
+      "type": "database",
+      "label": "user_passkeys",
+      "sublabel": "credential id · key · counter",
+      "tag": "unique credential id",
+      "pos": [470, 570],
+      "size": [190, 66]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Authenticated Passkey Surface · JWTGuard + PermissionsGuard",
+      "wraps": ["register_endpoints", "manage_endpoints"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Unauthenticated Discoverable Login",
+      "wraps": ["login_endpoints"]
+    },
+    {
+      "kind": "region",
+      "label": "Web App · no passkey UI exists yet",
+      "wraps": ["web_login", "web_settings", "web_gap"]
+    },
+    {
+      "kind": "region",
+      "label": "Passkey Persistence",
+      "wraps": ["challenges", "passkeys"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "register-verify",
+      "from": "register_endpoints",
+      "to": "webauthn",
+      "label": "generate options + verify attestation",
+      "variant": "emphasis"
+    },
+    {
+      "id": "register-challenge",
+      "from": "register_endpoints",
+      "to": "challenges",
+      "label": "create + consume registration challenge",
+      "variant": "dashed",
+      "labelAt": [180, 650]
+    },
+    {
+      "id": "register-store",
+      "from": "register_endpoints",
+      "to": "passkeys",
+      "label": "create passkey · duplicate → 409",
+      "variant": "emphasis"
+    },
+    {
+      "id": "login-challenge",
+      "from": "login_endpoints",
+      "to": "challenges",
+      "label": "create + consume auth challenge",
+      "variant": "dashed",
+      "labelAt": [340, 535]
+    },
+    {
+      "id": "login-passkeys",
+      "from": "login_endpoints",
+      "to": "passkeys",
+      "label": "find credential id + update usage",
+      "variant": "emphasis",
+      "labelAt": [565, 535]
+    },
+    {
+      "id": "login-verify",
+      "from": "login_endpoints",
+      "to": "webauthn",
+      "label": "verify assertion + origin",
+      "variant": "emphasis",
+      "labelAt": [330, 385]
+    },
+    {
+      "id": "login-session",
+      "from": "login_endpoints",
+      "to": "session_issue",
+      "label": "issue session + Set-Cookie",
+      "variant": "emphasis"
+    },
+    {
+      "id": "manage-passkeys",
+      "from": "manage_endpoints",
+      "to": "passkeys",
+      "label": "list · rename device label · delete",
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-login-gap",
+      "from": "web_login",
+      "to": "web_gap",
+      "label": "no passkey sign-in control",
+      "variant": "dashed"
+    },
+    {
+      "id": "web-settings-gap",
+      "from": "web_settings",
+      "to": "web_gap",
+      "label": "no Security settings page",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Implemented Passkey API Surface",
+      "items": [
+        "Registration: authenticated POST /v1/auth/passkeys/register/options and /register/verify attach a Passkey to an existing account",
+        "Discoverable login: unauthenticated POST /v1/auth/passkey/login/options and /login/verify verify a Passkey and issue a normal session",
+        "Management: authenticated GET /v1/auth/passkeys lists, PATCH /:id renames the device label, and DELETE /:id removes only the current user's Passkey",
+        "Passkeys attach only to existing authenticated accounts; there is no signup-with-passkey flow"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Web Boundary · Not Implemented",
+      "items": [
+        "The web app has no workspace settings Security page; workspace settings currently exposes General, Members, and Billing",
+        "The web /login page has no passkey registration or 'Sign in with a passkey' control; it exposes Email-Code Login, Password Login, and Google/GitHub OAuth",
+        "These passkey web surfaces are described in the domain context but are not implemented in the web app"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Verification + Storage Rules",
+      "items": [
+        "Attestation and assertion verification checks the expected challenge, origin, and RP ID; login rejects a regressing signature counter",
+        "Registration excludes already registered credentials and rejects duplicates with 409 PASSKEY_ALREADY_REGISTERED; optional device label is limited to 100 characters",
+        "WebAuthn challenges are single-use and expire after 5 minutes; login verify updates the stored counter and lastUsedAt",
+        "Registration options and verify are rate limited; login verify and options are throttled as well"
+      ]
+    }
+  ]
+}

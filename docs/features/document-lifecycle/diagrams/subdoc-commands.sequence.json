@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Subdocument Commands",
+    "output": "subdoc-commands.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "editor", "type": "external", "label": "Editor", "sublabel": "editor / sidebar" },
+    { "id": "commandUi", "type": "frontend", "label": "Command UI", "sublabel": "create / archive" },
+    { "id": "commandApi", "type": "backend", "label": "Command API", "sublabel": "subdoc commands" },
+    { "id": "accessResolver", "type": "security", "label": "Access Check", "sublabel": "canEdit parent" },
+    { "id": "blockGate", "type": "security", "label": "Block Gate", "sublabel": "block limit" },
+    { "id": "commandRepo", "type": "database", "label": "Doc Repo", "sublabel": "transaction" },
+    { "id": "publishRepo", "type": "database", "label": "Publish Repo", "sublabel": "unpublish subtree" },
+    { "id": "jobQueue", "type": "messagebus", "label": "Job Queue", "sublabel": "delayed cleanup" }
+  ],
+  "segments": [
+    { "from": 148, "to": 250, "label": "create-subdoc guards" },
+    { "from": 260, "to": 545, "label": "create-subdoc transaction" },
+    { "from": 555, "to": 760, "label": "archive-subdoc guards" },
+    { "from": 770, "to": 1085, "label": "archive-subdoc transaction + cleanup" }
+  ],
+  "messages": [
+    { "id": "create-action", "from": "editor", "to": "commandUi", "y": 160, "label": "create subdocument", "variant": "emphasis" },
+    { "id": "create-request", "from": "commandUi", "to": "commandApi", "y": 195, "label": "POST .../commands/create-subdoc", "variant": "emphasis" },
+    { "id": "find-parent", "from": "commandApi", "to": "commandRepo", "y": 230, "label": "find parent + resolve workspace" },
+    { "id": "create-transaction", "from": "commandApi", "to": "commandRepo", "y": 270, "label": "withTransaction", "variant": "emphasis" },
+    { "id": "create-child", "from": "commandApi", "to": "commandRepo", "y": 310, "label": "create child 'Untitled'" },
+    { "id": "insert-block", "from": "commandApi", "to": "commandRepo", "y": 345, "label": "insertSubdocBlock in parent" },
+    { "id": "block-gate", "from": "commandApi", "to": "blockGate", "y": 385, "label": "assertCanCreateBlocks", "variant": "security" },
+    { "id": "save-create", "from": "commandApi", "to": "commandRepo", "y": 425, "label": "save child + parent, sync refs, flush" },
+    { "id": "create-commit", "from": "commandRepo", "to": "commandApi", "y": 460, "label": "child + parent committed", "variant": "return" },
+    { "id": "create-audit", "from": "commandApi", "to": "commandRepo", "y": 495, "label": "audit document.created" },
+    { "id": "create-return", "from": "commandApi", "to": "commandUi", "y": 525, "label": "parent + child summaries", "variant": "return" },
+    { "id": "archive-action", "from": "editor", "to": "commandUi", "y": 560, "label": "archive subdocument", "variant": "emphasis" },
+    { "id": "archive-request", "from": "commandUi", "to": "commandApi", "y": 595, "label": "POST .../commands/archive-subdoc", "variant": "emphasis" },
+    { "id": "check-edit", "from": "commandApi", "to": "accessResolver", "y": 630, "label": "resolve canEdit on parent" },
+    { "id": "edit-denied", "from": "accessResolver", "to": "commandApi", "y": 665, "label": "permission denied", "variant": "security" },
+    { "id": "lock-parent", "from": "commandApi", "to": "commandRepo", "y": 700, "label": "lock parent version" },
+    { "id": "archive-transaction", "from": "commandApi", "to": "commandRepo", "y": 740, "label": "withTransaction", "variant": "emphasis" },
+    { "id": "stamp-archived-at", "from": "commandApi", "to": "commandRepo", "y": 780, "label": "set same archivedAt on subtree" },
+    { "id": "remove-parent-blocks", "from": "commandApi", "to": "commandRepo", "y": 815, "label": "removeBlocks from parent content" },
+    { "id": "remove-external-refs", "from": "commandApi", "to": "commandRepo", "y": 855, "label": "remove blocks from external referrers", "variant": "security" },
+    { "id": "save-archive", "from": "commandApi", "to": "commandRepo", "y": 895, "label": "sync parent refs, save, flush" },
+    { "id": "unpublish-subdoc", "from": "commandApi", "to": "publishRepo", "y": 930, "label": "unpublishDocument(subdocumentId)", "variant": "security" },
+    { "id": "archive-audit", "from": "commandApi", "to": "commandRepo", "y": 970, "label": "audit document.archived" },
+    { "id": "dispatch-cleanup", "from": "commandApi", "to": "jobQueue", "y": 1000, "label": "dispatch permanently-delete-archived", "variant": "emphasis" },
+    { "id": "dispatch-failed", "from": "jobQueue", "to": "commandApi", "y": 1040, "label": "dispatch error", "variant": "dashed" },
+    { "id": "archive-return", "from": "commandApi", "to": "commandUi", "y": 1070, "label": "parent + archived child summaries", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "commandUi", "from": 154, "to": 205, "type": "frontend" },
+    { "participant": "commandUi", "from": 554, "to": 605, "type": "frontend" },
+    { "participant": "commandApi", "from": 189, "to": 535, "type": "backend" },
+    { "participant": "commandApi", "from": 589, "to": 1080, "type": "backend" },
+    { "participant": "commandRepo", "from": 224, "to": 242, "type": "database" },
+    { "participant": "commandRepo", "from": 264, "to": 435, "type": "database" },
+    { "participant": "commandRepo", "from": 694, "to": 905, "type": "database" },
+    { "participant": "blockGate", "from": 379, "to": 395, "type": "security" },
+    { "participant": "accessResolver", "from": 624, "to": 670, "type": "security" },
+    { "participant": "publishRepo", "from": 924, "to": 940, "type": "database" },
+    { "participant": "jobQueue", "from": 994, "to": 1050, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "create-subdoc Transaction",
+      "items": [
+        "Creates an Untitled child under the parent in the same teamspace with a new sort key",
+        "Inserts a subdocument block at the anchor or slash-command location",
+        "Applies the block creation gate to parent delta plus child blocks; failure rolls back",
+        "Parent workspace mismatch is rejected; no document capability check is run by the command",
+        "Audit records document.created with command create-subdoc"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "archive-subdoc Guards",
+      "items": [
+        "Requires edit capability on the parent and a version lock on the parent",
+        "Subdocument must be a direct child in the same workspace",
+        "Child and descendants receive the same archivedAt timestamp"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Archive Side Effects",
+      "items": [
+        "Subdocument blocks are removed from the parent and from external referencing documents",
+        "The archived subtree is unpublished and audit records document.archived with command archive-subdoc",
+        "Cleanup is scheduled after 30 days; dispatch failure logs a warning and archive still succeeds"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Billing Webhook",
+    "output": "billing-webhook.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "stripe", "type": "external", "label": "Stripe", "sublabel": "signed event source" },
+    { "id": "webhook", "type": "backend", "label": "Billing Webhook", "sublabel": "stripe webhook route" },
+    { "id": "usecase", "type": "backend", "label": "Webhook Use Case", "sublabel": "resolve + persist" },
+    { "id": "provider", "type": "backend", "label": "Stripe Provider", "sublabel": "verify + map status" },
+    { "id": "store", "type": "database", "label": "Subscription DB", "sublabel": "subscriptions table" },
+    { "id": "membership", "type": "backend", "label": "Membership", "sublabel": "member changes" },
+    { "id": "seatsync", "type": "backend", "label": "Seat Sync", "sublabel": "seat quantity sync" }
+  ],
+  "segments": [
+    { "from": 148, "to": 384, "label": "Signed ingest + verification" },
+    { "from": 392, "to": 520, "label": "Workspace resolution" },
+    { "from": 528, "to": 656, "label": "Subscription persistence" },
+    { "from": 664, "to": 894, "label": "Seat sync on membership change" }
+  ],
+  "messages": [
+    { "id": "stripe-post", "from": "stripe", "to": "webhook", "y": 164, "label": "POST signed billing webhook" },
+    { "id": "webhook-execute", "from": "webhook", "to": "usecase", "y": 198, "label": "execute({ signature, rawBody })" },
+    { "id": "verify-webhook", "from": "usecase", "to": "provider", "y": 232, "label": "verifyWebhook(signature, rawBody)" },
+    { "id": "verified-event", "from": "provider", "to": "usecase", "y": 266, "label": "verified event: mapped status + IDs", "variant": "return" },
+    { "id": "verification-failed", "from": "provider", "to": "usecase", "y": 300, "label": "BillingWebhookVerificationError", "variant": "security" },
+    { "id": "verification-rejected", "from": "usecase", "to": "webhook", "y": 334, "label": "verification error", "variant": "security" },
+    { "id": "webhook-400", "from": "webhook", "to": "stripe", "y": 368, "label": "400 BILLING_WEBHOOK_VERIFICATION", "variant": "security" },
+
+    { "id": "lookup-provider-sub", "from": "usecase", "to": "store", "y": 404, "label": "lookup subscription by provider ID" },
+    { "id": "lookup-result", "from": "store", "to": "usecase", "y": 438, "label": "existing subscription or null", "variant": "return" },
+    { "id": "unresolved-workspace", "from": "usecase", "to": "webhook", "y": 472, "label": "handled: false when no workspace", "variant": "dashed" },
+    { "id": "unresolved-response", "from": "webhook", "to": "stripe", "y": 506, "label": "200 { handled: false }", "variant": "return" },
+
+    { "id": "update-subscription", "from": "usecase", "to": "store", "y": 540, "label": "persist plan, status, period, provider IDs" },
+    { "id": "updated-row", "from": "store", "to": "usecase", "y": 574, "label": "persisted subscription", "variant": "return" },
+    { "id": "webhook-result", "from": "usecase", "to": "webhook", "y": 608, "label": "result { handled: true, eventId, eventType }", "variant": "return" },
+    { "id": "webhook-200", "from": "webhook", "to": "stripe", "y": 642, "label": "200 BillingWebhookResult", "variant": "return" },
+
+    { "id": "member-change", "from": "membership", "to": "seatsync", "y": 676, "label": "member change → sync seats" },
+    { "id": "seat-read", "from": "seatsync", "to": "store", "y": 710, "label": "find subscription + count seats" },
+    { "id": "seat-values", "from": "store", "to": "seatsync", "y": 744, "label": "subscription + seatCount", "variant": "return" },
+    { "id": "seat-persist", "from": "seatsync", "to": "store", "y": 778, "label": "update stored seatCount or lazy Free" },
+    { "id": "seat-provider-update", "from": "seatsync", "to": "stripe", "y": 812, "label": "update provider quantity" },
+    { "id": "seat-provider-ack", "from": "stripe", "to": "seatsync", "y": 846, "label": "quantity updated", "variant": "return" },
+    { "id": "seat-sync-done", "from": "seatsync", "to": "membership", "y": 880, "label": "sync complete; member change succeeds", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "webhook", "from": 158, "to": 374, "type": "backend" },
+    { "participant": "webhook", "from": 466, "to": 512, "type": "backend" },
+    { "participant": "webhook", "from": 602, "to": 648, "type": "backend" },
+    { "participant": "usecase", "from": 192, "to": 340, "type": "backend" },
+    { "participant": "provider", "from": 226, "to": 306, "type": "backend" },
+    { "participant": "usecase", "from": 398, "to": 478, "type": "backend" },
+    { "participant": "store", "from": 432, "to": 444, "type": "database" },
+    { "participant": "usecase", "from": 534, "to": 614, "type": "backend" },
+    { "participant": "store", "from": 568, "to": 580, "type": "database" },
+    { "participant": "membership", "from": 670, "to": 886, "type": "backend" },
+    { "participant": "seatsync", "from": 704, "to": 852, "type": "backend" },
+    { "participant": "store", "from": 704, "to": 784, "type": "database" },
+    { "participant": "stripe", "from": 806, "to": 852, "type": "external" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Verification Gate",
+      "items": [
+        "Webhook requests must carry stripe-signature and the raw request body",
+        "Stripe provider constructs the event with the webhook secret and maps subscription status",
+        "Invalid signatures, non-subscription objects, and verification errors return 400 BILLING_WEBHOOK_VERIFICATION with no write"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Resolution And Persistence",
+      "items": [
+        "Existing subscription is resolved by providerSubscriptionId first, then event metadata workspace_id",
+        "Unresolved events return handled:false without changing stored subscription state",
+        "Persistence updates plan, status, current period bounds, cancel_at_period_end, provider IDs, and provider status"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Seat Sync Is A Separate Membership Trigger",
+      "items": [
+        "Adding or removing a workspace member triggers SeatSyncService after the membership change",
+        "Stored seatCount is updated and, for Plus with a provider subscription ID, provider quantity follows the new seat count",
+        "Provider quantity failure is logged as a warning and does not fail the member change"
+      ]
+    }
+  ]
+}

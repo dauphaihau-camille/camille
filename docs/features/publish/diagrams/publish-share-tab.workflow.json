@@ -1,0 +1,305 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Publish Share Tab States",
+    "subtitle": "Draft / live / archived panels, canEdit vs read-only actions, copy-link publishing first when needed",
+    "output": "publish-share-tab.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "Share popover panel or button" },
+        "backend": { "label": "API operation or helper" },
+        "external": { "label": "Marketing URL outcome" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "draft", "label": "Draft State" },
+    { "id": "live", "label": "Live State" },
+    { "id": "view", "label": "View Site Action" },
+    { "id": "unpublish", "label": "Unpublish Action", "variant": "exception" },
+    { "id": "archived", "label": "Archived State", "variant": "exception" }
+  ],
+  "nodes": [
+    {
+      "id": "draft_panel",
+      "lane": "draft",
+      "col": 0,
+      "type": "frontend",
+      "label": "Draft panel",
+      "sublabel": "Publish to web",
+      "tag": "no published_document_id",
+      "icon": "start"
+    },
+    {
+      "id": "publish_button",
+      "lane": "draft",
+      "col": 1,
+      "type": "frontend",
+      "label": "Publish button",
+      "sublabel": "disabled: !canEdit || isPublishing"
+    },
+    {
+      "id": "publish_api",
+      "lane": "draft",
+      "col": 2,
+      "type": "backend",
+      "label": "POST .../publish",
+      "sublabel": "publishDocument()"
+    },
+    {
+      "id": "live_outcome",
+      "lane": "draft",
+      "col": 3,
+      "type": "frontend",
+      "label": "Live state",
+      "sublabel": "public_path + toast"
+    },
+    {
+      "id": "live_panel",
+      "lane": "live",
+      "col": 0,
+      "type": "frontend",
+      "label": "Live panel",
+      "sublabel": "publicUrl + actions",
+      "tag": "Live on the web"
+    },
+    {
+      "id": "copy_button",
+      "lane": "live",
+      "col": 1,
+      "type": "frontend",
+      "label": "Copy link",
+      "sublabel": "available to read-only",
+      "tag": "⌘⇧C"
+    },
+    {
+      "id": "copy_flow",
+      "lane": "live",
+      "col": 2,
+      "type": "backend",
+      "label": "copyPublishedLink()",
+      "sublabel": "path ? copy : publish first",
+      "tag": "useDocumentToolbar"
+    },
+    {
+      "id": "marketing_url",
+      "lane": "live",
+      "col": 3,
+      "type": "external",
+      "label": "Marketing URL",
+      "sublabel": "host + /share/{id}"
+    },
+    {
+      "id": "view_site_button",
+      "lane": "view",
+      "col": 1,
+      "type": "frontend",
+      "label": "View site",
+      "sublabel": "enabled when publicUrl exists"
+    },
+    {
+      "id": "site_open",
+      "lane": "view",
+      "col": 2,
+      "type": "external",
+      "label": "Opens /share/{id}",
+      "sublabel": "same publicUrl"
+    },
+    {
+      "id": "unpublish_button",
+      "lane": "unpublish",
+      "col": 1,
+      "type": "frontend",
+      "label": "Unpublish button",
+      "sublabel": "disabled: !canEdit || isUnpublishing"
+    },
+    {
+      "id": "unpublish_api",
+      "lane": "unpublish",
+      "col": 2,
+      "type": "backend",
+      "label": "DELETE .../publish",
+      "sublabel": "unpublishDocument()"
+    },
+    {
+      "id": "unpublished_outcome",
+      "lane": "unpublish",
+      "col": 3,
+      "type": "frontend",
+      "label": "Draft state",
+      "sublabel": "rows deleted, override set"
+    },
+    {
+      "id": "archived_panel",
+      "lane": "archived",
+      "col": 0,
+      "type": "frontend",
+      "label": "Archived panel",
+      "sublabel": "Pages in Trash can't be published",
+      "tag": "Restore only"
+    },
+    {
+      "id": "restore_button",
+      "lane": "archived",
+      "col": 1,
+      "type": "frontend",
+      "label": "Restore button",
+      "sublabel": "disabled: !canEdit || isRestoring"
+    },
+    {
+      "id": "restore_api",
+      "lane": "archived",
+      "col": 2,
+      "type": "backend",
+      "label": "RestoreDocument",
+      "sublabel": "clears archived_at only"
+    },
+    {
+      "id": "restored_outcome",
+      "lane": "archived",
+      "col": 3,
+      "type": "frontend",
+      "label": "Restored, still unpublished",
+      "sublabel": "no row created"
+    }
+  ],
+  "edges": [
+    {
+      "id": "draft-publish",
+      "from": "draft_panel",
+      "to": "publish_button",
+      "label": "Publish",
+      "role": "main"
+    },
+    {
+      "id": "publish-call",
+      "from": "publish_button",
+      "to": "publish_api",
+      "label": "POST publish",
+      "role": "main"
+    },
+    {
+      "id": "publish-live",
+      "from": "publish_api",
+      "to": "live_outcome",
+      "label": "live state + path",
+      "role": "main"
+    },
+    {
+      "id": "live-copy",
+      "from": "live_panel",
+      "to": "copy_button",
+      "label": "Copy link",
+      "role": "main"
+    },
+    {
+      "id": "copy-helper",
+      "from": "copy_button",
+      "to": "copy_flow",
+      "label": "copy published link",
+      "role": "main"
+    },
+    {
+      "id": "copy-clipboard",
+      "from": "copy_flow",
+      "to": "marketing_url",
+      "label": "clipboard + toast",
+      "role": "return"
+    },
+    {
+      "id": "copy-publish-first",
+      "from": "copy_flow",
+      "to": "publish_api",
+      "label": "no path: publish first",
+      "role": "branch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "live-view",
+      "from": "live_panel",
+      "to": "view_site_button",
+      "label": "View site",
+      "role": "branch"
+    },
+    {
+      "id": "view-open",
+      "from": "view_site_button",
+      "to": "site_open",
+      "label": "open publicUrl",
+      "role": "branch"
+    },
+    {
+      "id": "live-unpublish",
+      "from": "live_panel",
+      "to": "unpublish_button",
+      "label": "Unpublish",
+      "role": "branch"
+    },
+    {
+      "id": "unpublish-call",
+      "from": "unpublish_button",
+      "to": "unpublish_api",
+      "label": "DELETE publish",
+      "role": "main"
+    },
+    {
+      "id": "unpublish-outcome",
+      "from": "unpublish_api",
+      "to": "unpublished_outcome",
+      "label": "rows deleted",
+      "role": "return"
+    },
+    {
+      "id": "archived-restore",
+      "from": "archived_panel",
+      "to": "restore_button",
+      "label": "Restore",
+      "role": "branch"
+    },
+    {
+      "id": "restore-call",
+      "from": "restore_button",
+      "to": "restore_api",
+      "label": "restore",
+      "role": "branch"
+    },
+    {
+      "id": "restore-outcome",
+      "from": "restore_api",
+      "to": "restored_outcome",
+      "label": "no republish",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Draft, Live, Archived Panels",
+      "items": [
+        "State derives from archived_at and published_document_id: archived documents show the archived panel, active published documents show the live panel, otherwise the draft panel",
+        "Draft panel offers Publish and disables it while publishing; live panel shows the public URL, Copy link, View site, and Unpublish",
+        "Archived panel says pages in Trash can't be published and offers Restore only"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Copy Link Publishes First When Needed",
+      "items": [
+        "When published_document_id and public_path exist, Copy link copies buildPublishedDocumentUrl(public_path) directly",
+        "When no published path exists, copyPublishedLink() calls publishDocument first, then copies the marketing-host URL",
+        "View site opens the same publicUrl; the ⌘⇧C shortcut only fires while the document is published"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "canEdit vs Read-Only",
+      "items": [
+        "Read-only members can copy the public link and use View site; Publish, Unpublish, and Restore are disabled without canEdit",
+        "Publish, Unpublish, and Restore also disable while their mutation is pending",
+        "Restore clears archived_at without republishing, so the document returns to the draft state"
+      ]
+    }
+  ]
+}

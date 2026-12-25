@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Favorite Toggle",
+    "output": "favorite-toggle.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "document viewer" },
+    { "id": "toggle", "type": "frontend", "label": "Favorite Star", "sublabel": "star action" },
+    { "id": "cache", "type": "frontend", "label": "Query Cache", "sublabel": "TanStack Query" },
+    { "id": "api", "type": "backend", "label": "Favorite API", "sublabel": "status · add · remove" },
+    { "id": "access", "type": "security", "label": "Access Resolver", "sublabel": "canView policy" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "favorites · audit" },
+    { "id": "sidebar", "type": "frontend", "label": "Favorites Panel", "sublabel": "workspace list" }
+  ],
+  "segments": [
+    { "from": 160, "to": 368, "label": "Read favorite status" },
+    { "from": 376, "to": 592, "label": "Optimistic update" },
+    { "from": 600, "to": 852, "label": "Mutate favorite + audit" },
+    { "from": 862, "to": 1114, "label": "Success outcome" },
+    { "from": 1124, "to": 1300, "label": "Failure rollback" }
+  ],
+  "messages": [
+    { "id": "status-request", "from": "toggle", "to": "api", "y": 172, "label": "GET /documents/:id/favorite" },
+    { "id": "status-access", "from": "api", "to": "access", "y": 210, "label": "active document + canView", "variant": "security" },
+    { "id": "status-allowed", "from": "access", "to": "api", "y": 248, "label": "allowed", "variant": "return" },
+    { "id": "status-row", "from": "api", "to": "db", "y": 286, "label": "find favorite for user + document" },
+    { "id": "status-result", "from": "db", "to": "api", "y": 324, "label": "row or none", "variant": "return" },
+    { "id": "status-response", "from": "api", "to": "toggle", "y": 362, "label": "200 { document_id, is_favorite }", "variant": "return" },
+
+    { "id": "click-star", "from": "member", "to": "toggle", "y": 392, "label": "click star", "variant": "emphasis" },
+    { "id": "cancel-queries", "from": "toggle", "to": "cache", "y": 430, "label": "cancel favorite + detail queries" },
+    { "id": "snapshot", "from": "cache", "to": "toggle", "y": 468, "label": "previous cache snapshots", "variant": "return" },
+    { "id": "optimistic-apply", "from": "toggle", "to": "cache", "y": 506, "label": "apply optimistic is_favorite", "variant": "emphasis" },
+    { "id": "optimistic-star", "from": "toggle", "to": "member", "y": 544, "label": "star updated · disabled while pending", "variant": "return" },
+    { "id": "optimistic-sidebar", "from": "cache", "to": "sidebar", "y": 582, "label": "workspace favorites list updated", "variant": "return" },
+
+    { "id": "mutate-request", "from": "toggle", "to": "api", "y": 616, "label": "POST /favorite or DELETE /favorite", "variant": "emphasis" },
+    { "id": "mutate-access", "from": "api", "to": "access", "y": 654, "label": "active document + canView", "variant": "security" },
+    { "id": "mutate-allowed", "from": "access", "to": "api", "y": 692, "label": "allowed", "variant": "return" },
+    { "id": "mutate-row", "from": "api", "to": "db", "y": 730, "label": "create or delete favorite row" },
+    { "id": "mutate-saved", "from": "db", "to": "api", "y": 768, "label": "saved", "variant": "return" },
+    { "id": "audit-record", "from": "api", "to": "db", "y": 806, "label": "audit document.favorited / unfavorited" },
+    { "id": "mutate-response", "from": "api", "to": "toggle", "y": 844, "label": "201/200 { document_id, is_favorite }", "variant": "return" },
+
+    { "id": "settle-apply", "from": "toggle", "to": "cache", "y": 878, "label": "apply returned is_favorite" },
+    { "id": "settle-toast", "from": "toggle", "to": "member", "y": 916, "label": "toast Added or Removed from favorites", "variant": "return" },
+    { "id": "settle-invalidate", "from": "toggle", "to": "cache", "y": 954, "label": "invalidate status, detail, favorites" },
+    { "id": "settle-refetch", "from": "cache", "to": "sidebar", "y": 992, "label": "refetch workspace favorites" },
+    { "id": "settle-request", "from": "sidebar", "to": "api", "y": 1030, "label": "GET /workspaces/:id/favorites" },
+    { "id": "settle-response", "from": "api", "to": "sidebar", "y": 1068, "label": "200 visible favorites", "variant": "return" },
+    { "id": "settle-render", "from": "sidebar", "to": "member", "y": 1106, "label": "Favorites group updates", "variant": "return" },
+
+    { "id": "error-response", "from": "api", "to": "toggle", "y": 1140, "label": "4xx/5xx error", "variant": "security" },
+    { "id": "rollback-apply", "from": "toggle", "to": "cache", "y": 1178, "label": "restore previous cache snapshots", "variant": "emphasis" },
+    { "id": "rollback-sidebar", "from": "cache", "to": "sidebar", "y": 1216, "label": "previous favorites list restored", "variant": "return" },
+    { "id": "rollback-toast", "from": "toggle", "to": "member", "y": 1254, "label": "toast Could not update favorites", "variant": "return" },
+    { "id": "rollback-settle", "from": "toggle", "to": "cache", "y": 1292, "label": "onSettled still invalidates queries" }
+  ],
+  "activations": [
+    { "participant": "toggle", "from": 166, "to": 366, "type": "frontend" },
+    { "participant": "toggle", "from": 386, "to": 586, "type": "frontend" },
+    { "participant": "toggle", "from": 610, "to": 848, "type": "frontend" },
+    { "participant": "toggle", "from": 872, "to": 958, "type": "frontend" },
+    { "participant": "toggle", "from": 1134, "to": 1296, "type": "frontend" },
+    { "participant": "cache", "from": 426, "to": 586, "type": "frontend" },
+    { "participant": "cache", "from": 874, "to": 996, "type": "frontend" },
+    { "participant": "cache", "from": 1174, "to": 1296, "type": "frontend" },
+    { "participant": "api", "from": 166, "to": 366, "type": "backend" },
+    { "participant": "api", "from": 610, "to": 848, "type": "backend" },
+    { "participant": "api", "from": 1026, "to": 1072, "type": "backend" },
+    { "participant": "api", "from": 1136, "to": 1144, "type": "backend" },
+    { "participant": "access", "from": 206, "to": 252, "type": "security" },
+    { "participant": "access", "from": 650, "to": 696, "type": "security" },
+    { "participant": "db", "from": 282, "to": 328, "type": "database" },
+    { "participant": "db", "from": 726, "to": 810, "type": "database" },
+    { "participant": "sidebar", "from": 578, "to": 586, "type": "frontend" },
+    { "participant": "sidebar", "from": 988, "to": 1110, "type": "frontend" },
+    { "participant": "sidebar", "from": 1212, "to": 1220, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Guards & Idempotency",
+      "items": [
+        "Favorite status, add, and remove require an active document and a canView check",
+        "Missing documents or documents the user cannot view return FAVORITE_DOCUMENT_NOT_FOUND as not found",
+        "Add returns is_favorite true and remove returns is_favorite false, both idempotently",
+        "Favorite rows are unique per user and document and belong to a workspace"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Optimistic Cache Updates",
+      "items": [
+        "Before the mutation resolves, favorite status, document detail, navigation favorite flags, and the cached workspace favorites list are updated",
+        "The optimistic favorite entry is inserted at the front of the favorites list using current document metadata; removal filters it out",
+        "Previous status, detail, navigation list, and favorites list snapshots are captured for rollback",
+        "The star action is disabled while the mutation is pending"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Outcomes & Refresh",
+      "items": [
+        "Success applies the returned is_favorite and shows Added to favorites or Removed from favorites",
+        "Failure restores all snapshots and shows Could not update favorites",
+        "On settle the status, workspace favorites, detail, and document list queries are invalidated so the Favorites sidebar refetches",
+        "Favorites group hides when the refetched list is empty or 404"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Audit Events",
+      "items": [
+        "document.favorited is recorded only when a new favorite row is created, with workspaceId metadata",
+        "document.unfavorited is recorded only when an existing favorite row is removed",
+        "Repeated add or remove requests do not create duplicate rows or duplicate audit events"
+      ]
+    }
+  ]
+}

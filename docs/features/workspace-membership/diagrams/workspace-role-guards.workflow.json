@@ -1,0 +1,77 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Workspace Role Guards",
+    "subtitle": "Owner, admin, and member capability branches with explicit denied outcomes",
+    "output": "workspace-role-guards.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "owner", "label": "Owner" },
+    { "id": "admin", "label": "Admin" },
+    { "id": "member", "label": "Member" },
+    { "id": "denied", "label": "Denied outcomes", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "role", "label": "Membership role", "fromCol": 0, "toCol": 0 },
+    { "id": "workspace", "label": "Workspace + read access", "fromCol": 1, "toCol": 1 },
+    { "id": "members", "label": "Member management", "fromCol": 2, "toCol": 2 },
+    { "id": "owner_control", "label": "Owner assignments", "fromCol": 3, "toCol": 3 },
+    { "id": "deletion", "label": "Workspace deletion", "fromCol": 4, "toCol": 4 }
+  ],
+  "groups": [
+    { "id": "owner_caps", "label": "Owner capabilities", "lane": "owner", "fromCol": 1, "toCol": 4, "variant": "emphasis" },
+    { "id": "admin_caps", "label": "Admin capabilities", "lane": "admin", "fromCol": 1, "toCol": 2 },
+    { "id": "denial_group", "label": "Explicit 403 outcomes", "lane": "denied", "fromCol": 1, "toCol": 4, "variant": "security" }
+  ],
+  "nodes": [
+    { "id": "owner_role", "lane": "owner", "col": 0, "type": "security", "label": "Owner", "sublabel": "role = owner", "tag": "workspace member", "width": 140 },
+    { "id": "owner_edit", "lane": "owner", "col": 1, "type": "backend", "label": "Update workspace", "sublabel": "PATCH workspace", "tag": "allowed · version", "width": 140 },
+    { "id": "owner_manage", "lane": "owner", "col": 2, "type": "backend", "label": "Manage members", "sublabel": "add · role · remove", "tag": "allowed", "width": 140 },
+    { "id": "owner_assign", "lane": "owner", "col": 3, "type": "security", "label": "Change owners", "sublabel": "promote or demote", "tag": "owner only", "width": 140 },
+    { "id": "owner_delete", "lane": "owner", "col": 4, "type": "security", "label": "Delete workspace", "sublabel": "audit workspace.deleted", "tag": "owner only", "width": 140 },
+    { "id": "admin_role", "lane": "admin", "col": 0, "type": "security", "label": "Admin", "sublabel": "role = admin", "tag": "workspace member", "width": 140 },
+    { "id": "admin_edit", "lane": "admin", "col": 1, "type": "backend", "label": "Update workspace", "sublabel": "PATCH workspace", "tag": "allowed · version", "width": 140 },
+    { "id": "admin_manage", "lane": "admin", "col": 2, "type": "backend", "label": "Manage non-owners", "sublabel": "add · update · remove", "tag": "allowed", "width": 140 },
+    { "id": "member_role", "lane": "member", "col": 0, "type": "security", "label": "Member", "sublabel": "role = member", "tag": "workspace member", "width": 140 },
+    { "id": "member_read", "lane": "member", "col": 1, "type": "frontend", "label": "Read workspace", "sublabel": "list/search members", "tag": "allowed", "width": 140 },
+    { "id": "deny_update", "lane": "denied", "col": 1, "type": "security", "label": "Update denied", "sublabel": "403 · member only", "width": 140 },
+    { "id": "deny_manage", "lane": "denied", "col": 2, "type": "security", "label": "Members denied", "sublabel": "403 · member only", "width": 140 },
+    { "id": "deny_owner", "lane": "denied", "col": 3, "type": "security", "label": "Owner denied", "sublabel": "403 · owner required", "width": 140 },
+    { "id": "deny_delete", "lane": "denied", "col": 4, "type": "security", "label": "Delete denied", "sublabel": "403 · owner required", "width": 140 }
+  ],
+  "edges": [
+    { "id": "owner-edit", "from": "owner_role", "to": "owner_edit", "label": "allowed", "variant": "emphasis" },
+    { "id": "owner-manage", "from": "owner_edit", "to": "owner_manage", "label": "allowed", "variant": "emphasis" },
+    { "id": "owner-assign", "from": "owner_manage", "to": "owner_assign", "label": "owner only", "variant": "emphasis" },
+    { "id": "owner-delete", "from": "owner_assign", "to": "owner_delete", "label": "owner only", "variant": "emphasis" },
+    { "id": "admin-edit", "from": "admin_role", "to": "admin_edit", "label": "allowed", "variant": "emphasis" },
+    { "id": "admin-manage", "from": "admin_edit", "to": "admin_manage", "label": "allowed", "variant": "emphasis" },
+    { "id": "member-read", "from": "member_role", "to": "member_read", "label": "read-only", "variant": "emphasis" },
+    { "id": "update-denied", "from": "owner_edit", "to": "deny_update", "label": "member 403", "variant": "security", "role": "error" },
+    { "id": "manage-denied", "from": "owner_manage", "to": "deny_manage", "label": "member 403", "variant": "security", "role": "error" },
+    { "id": "owner-denied", "from": "owner_assign", "to": "deny_owner", "label": "admin/member 403", "variant": "security", "role": "error" },
+    { "id": "delete-denied", "from": "owner_delete", "to": "deny_delete", "label": "admin/member 403", "variant": "security", "role": "error" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Role Capability Matrix", "items": [
+      "Owners can update the workspace, manage all members including owners, reassign owners, create teamspaces, and delete the workspace",
+      "Admins can update the workspace, manage members other than owners, and create teamspaces, but cannot assign owners or delete the workspace",
+      "Members can read workspace settings in read-only form and list or search workspace members",
+      "Owners and admins alone can edit workspace settings; members are denied with 403 WORKSPACE_PERMISSION_DENIED"
+    ] },
+    { "dot": "amber", "title": "Owner-Only Guardrails", "items": [
+      "Changing an existing owner's role or assigning the owner role requires canManageOwnerAssignments, owner only",
+      "Deleting a workspace requires owner and records the workspace.deleted audit event",
+      "Demoting or removing the last owner is blocked with 409 MEMBERSHIP_LAST_OWNER_CONFLICT",
+      "Workspace updates require the caller's current version; stale writes return 409 WORKSPACE_VERSION_CONFLICT_APP"
+    ] },
+    { "dot": "rose", "title": "Explicit Denied Outcomes", "items": [
+      "Workspace update denial: 403 WORKSPACE_PERMISSION_DENIED",
+      "Member management denial: 403 WORKSPACE_MEMBER_MANAGER_PERMISSION_DENIED",
+      "Owner assignment or owner-role target denial: 403 WORKSPACE_OWNER_PERMISSION_DENIED",
+      "Workspace deletion denial: 403 WORKSPACE_DELETE_PERMISSION_DENIED"
+    ] }
+  ]
+}

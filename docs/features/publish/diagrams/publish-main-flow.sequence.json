@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Publish Main Flow",
+    "subtitle": "Share popover → canEdit → subtree rows → public_path → copy / view site",
+    "output": "publish-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Editor", "sublabel": "browser session" },
+    { "id": "popover", "type": "frontend", "label": "Share Popover", "sublabel": "Publish tab" },
+    { "id": "toolbar", "type": "frontend", "label": "Doc Toolbar", "sublabel": "publish action" },
+    { "id": "api", "type": "backend", "label": "Publish API", "sublabel": "POST /publish" },
+    { "id": "access", "type": "security", "label": "Access Check", "sublabel": "canEdit guard" },
+    { "id": "repo", "type": "backend", "label": "Publish Repo", "sublabel": "subtree rows" },
+    { "id": "db", "type": "database", "label": "Database", "sublabel": "published rows" },
+    { "id": "site", "type": "frontend", "label": "Marketing", "sublabel": "/share/{id}" }
+  ],
+  "segments": [
+    { "from": 156, "to": 236, "label": "Publish request" },
+    { "from": 240, "to": 674, "label": "Authorize + publish subtree (idempotent)" },
+    { "from": 678, "to": 762, "label": "Response + live state" },
+    { "from": 766, "to": 940, "label": "Copy / view public page" }
+  ],
+  "messages": [
+    {
+      "id": "click-publish",
+      "from": "member",
+      "to": "popover",
+      "y": 170,
+      "label": "click Publish",
+      "variant": "emphasis"
+    },
+    {
+      "id": "call-publish",
+      "from": "popover",
+      "to": "toolbar",
+      "y": 214,
+      "label": "onPublish()"
+    },
+    {
+      "id": "post-publish",
+      "from": "toolbar",
+      "to": "api",
+      "y": 258,
+      "label": "POST /v1/documents/:id/publish"
+    },
+    {
+      "id": "load-document",
+      "from": "api",
+      "to": "repo",
+      "y": 302,
+      "label": "findDocument(documentId)"
+    },
+    {
+      "id": "check-can-edit",
+      "from": "api",
+      "to": "access",
+      "y": 346,
+      "label": "resolve(...).canEdit",
+      "variant": "security"
+    },
+    {
+      "id": "can-edit-ok",
+      "from": "access",
+      "to": "api",
+      "y": 390,
+      "label": "canEdit true",
+      "variant": "return"
+    },
+    {
+      "id": "publish-subtree",
+      "from": "api",
+      "to": "repo",
+      "y": 434,
+      "label": "publishDocument(documentId, userId)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load-active-subtree",
+      "from": "repo",
+      "to": "db",
+      "y": 478,
+      "label": "load active subtree",
+      "variant": "default"
+    },
+    {
+      "id": "subtree-rows",
+      "from": "db",
+      "to": "repo",
+      "y": 522,
+      "label": "subtree documents",
+      "variant": "return"
+    },
+    {
+      "id": "upsert-rows",
+      "from": "repo",
+      "to": "db",
+      "y": 566,
+      "label": "insert missing, reuse existing"
+    },
+    {
+      "id": "root-row-created",
+      "from": "db",
+      "to": "repo",
+      "y": 610,
+      "label": "root row + created flag",
+      "variant": "return"
+    },
+    {
+      "id": "publish-result",
+      "from": "repo",
+      "to": "api",
+      "y": 654,
+      "label": "publishedDocument + created",
+      "variant": "return"
+    },
+    {
+      "id": "publish-response",
+      "from": "api",
+      "to": "toolbar",
+      "y": 698,
+      "label": "summary: public_path + published_at",
+      "variant": "return"
+    },
+    {
+      "id": "cache-live",
+      "from": "toolbar",
+      "to": "popover",
+      "y": 742,
+      "label": "cache document publish fields",
+      "variant": "return"
+    },
+    {
+      "id": "copy-or-view",
+      "from": "member",
+      "to": "popover",
+      "y": 786,
+      "label": "Copy link or View site"
+    },
+    {
+      "id": "copy-published-link",
+      "from": "popover",
+      "to": "toolbar",
+      "y": 830,
+      "label": "onCopyPublishedLink()"
+    },
+    {
+      "id": "clipboard-url",
+      "from": "toolbar",
+      "to": "member",
+      "y": 874,
+      "label": "clipboard: marketing host + path",
+      "variant": "return"
+    },
+    {
+      "id": "open-site",
+      "from": "toolbar",
+      "to": "site",
+      "y": 918,
+      "label": "open buildPublishedDocumentUrl(public_path)"
+    }
+  ],
+  "activations": [
+    { "participant": "popover", "from": 164, "to": 228, "type": "frontend" },
+    { "participant": "popover", "from": 780, "to": 838, "type": "frontend" },
+    { "participant": "toolbar", "from": 208, "to": 752, "type": "frontend" },
+    { "participant": "toolbar", "from": 824, "to": 924, "type": "frontend" },
+    { "participant": "api", "from": 252, "to": 666, "type": "backend" },
+    { "participant": "access", "from": 340, "to": 396, "type": "security" },
+    { "participant": "repo", "from": 296, "to": 660, "type": "backend" },
+    { "participant": "db", "from": 472, "to": 616, "type": "database" },
+    { "participant": "site", "from": 912, "to": 924, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Authorization + Failure Guards",
+      "items": [
+        "Missing document returns PublishDocumentNotFoundError (404)",
+        "Publish requires DocumentAccessResolver canEdit; otherwise PublishPermissionDeniedError (403)",
+        "Publish responses and the public read endpoint send Cache-Control: no-store"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Idempotent Subtree Publish",
+      "items": [
+        "Publish walks the root's active subtree (archived_at IS NULL) and skips branches with public_access_override = 'unpublished'",
+        "Existing published rows are reused; only missing rows are inserted and published_documents is unique per document",
+        "document.published audit is recorded only when the root published row is newly created",
+        "Republishing clears the root override but does not clear descendant overrides"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Public Path And Actions",
+      "items": [
+        "Response exposes document_id, published_document_id, public_path, and published_at; public_path is /share/{publishedDocumentId}",
+        "Copy link uses the existing public_path or publishes first when no published path exists, then copies the marketing-host URL",
+        "View site and PublishedDocumentBar open the same marketing-host /share/{publishedDocumentId} URL"
+      ]
+    }
+  ]
+}

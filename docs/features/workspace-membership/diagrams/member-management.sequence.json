@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Workspace Member Management",
+    "subtitle": "Add by email, duplicate check, role update, removal, last-owner guard, seat sync, and audit",
+    "output": "member-management.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "manager", "type": "external", "label": "Owner / Admin", "sublabel": "panel actor" },
+    { "id": "web", "type": "frontend", "label": "Members Panel", "sublabel": "members page" },
+    { "id": "api", "type": "backend", "label": "Membership API", "sublabel": "/members" },
+    { "id": "guards", "type": "backend", "label": "Workspace Guards", "sublabel": "role guards" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "workspace_members" },
+    { "id": "audit", "type": "backend", "label": "AuditService", "sublabel": "audit events" },
+    { "id": "seat", "type": "backend", "label": "Seat Sync", "sublabel": "seat counts" }
+  ],
+  "segments": [
+    { "from": 160, "to": 542, "label": "Add existing user by email" },
+    { "from": 552, "to": 800, "label": "Update role + last-owner guard" },
+    { "from": 810, "to": 1088, "label": "Remove member + seat sync" }
+  ],
+  "messages": [
+    {
+      "id": "add-member-submit",
+      "from": "manager",
+      "to": "web",
+      "y": 180,
+      "label": "submit email + role",
+      "variant": "emphasis"
+    },
+    {
+      "id": "add-member-request",
+      "from": "web",
+      "to": "api",
+      "y": 212,
+      "label": "POST /v1/workspaces/:workspaceId/members"
+    },
+    {
+      "id": "resolve-and-find-user",
+      "from": "api",
+      "to": "db",
+      "y": 244,
+      "label": "resolve workspace + findUserByEmail(email)"
+    },
+    {
+      "id": "user-lookup-return",
+      "from": "db",
+      "to": "api",
+      "y": 276,
+      "label": "workspace role + user, or 404 MEMBERSHIP_USER_NOT_FOUND",
+      "variant": "return"
+    },
+    {
+      "id": "duplicate-check",
+      "from": "api",
+      "to": "db",
+      "y": 308,
+      "label": "findMembers(workspaceId) duplicate check"
+    },
+    {
+      "id": "duplicate-return",
+      "from": "db",
+      "to": "api",
+      "y": 340,
+      "label": "no existing member, or 409 MEMBERSHIP_ALREADY_EXISTS",
+      "variant": "return"
+    },
+    {
+      "id": "add-member-row",
+      "from": "api",
+      "to": "db",
+      "y": 372,
+      "label": "addMember({ userId, email, role })"
+    },
+    { "id": "member-created-return", "from": "db", "to": "api", "y": 404, "label": "created membership", "variant": "return" },
+    { "id": "audit-member-added", "from": "api", "to": "audit", "y": 436, "label": "workspace.member.added" },
+    { "id": "sync-seats-after-add", "from": "api", "to": "seat", "y": 468, "label": "syncWorkspaceSeats(workspaceId)" },
+    { "id": "seats-synced-add", "from": "seat", "to": "api", "y": 500, "label": "seats synced", "variant": "return" },
+    { "id": "add-member-response", "from": "api", "to": "web", "y": 532, "label": "201 created member", "variant": "return" },
+    {
+      "id": "change-role-submit",
+      "from": "manager",
+      "to": "web",
+      "y": 564,
+      "label": "change member role",
+      "variant": "emphasis"
+    },
+    {
+      "id": "change-role-request",
+      "from": "web",
+      "to": "api",
+      "y": 596,
+      "label": "PATCH .../members/:memberId { version, role }"
+    },
+    {
+      "id": "last-owner-guard-demote",
+      "from": "api",
+      "to": "guards",
+      "y": 628,
+      "label": "owner demotion → assertNotLastOwner"
+    },
+    {
+      "id": "last-owner-guard-demote-return",
+      "from": "guards",
+      "to": "api",
+      "y": 660,
+      "label": "allowed, or 409 MEMBERSHIP_LAST_OWNER_CONFLICT",
+      "variant": "return"
+    },
+    {
+      "id": "update-member-row",
+      "from": "api",
+      "to": "db",
+      "y": 692,
+      "label": "updateMemberRole with optimistic version"
+    },
+    {
+      "id": "update-member-return",
+      "from": "db",
+      "to": "api",
+      "y": 724,
+      "label": "updated, or 409 MEMBERSHIP_VERSION_CONFLICT",
+      "variant": "return"
+    },
+    { "id": "audit-role-updated", "from": "api", "to": "audit", "y": 756, "label": "workspace.member.role_updated" },
+    {
+      "id": "change-role-response",
+      "from": "api",
+      "to": "web",
+      "y": 788,
+      "label": "200 updated member; no seat sync on role change",
+      "variant": "return"
+    },
+    { "id": "remove-member-submit", "from": "manager", "to": "web", "y": 820, "label": "remove member", "variant": "emphasis" },
+    {
+      "id": "remove-member-request",
+      "from": "web",
+      "to": "api",
+      "y": 852,
+      "label": "DELETE .../members/:memberId"
+    },
+    {
+      "id": "last-owner-guard-remove",
+      "from": "api",
+      "to": "guards",
+      "y": 884,
+      "label": "owner removal → assertNotLastOwner"
+    },
+    {
+      "id": "last-owner-guard-remove-return",
+      "from": "guards",
+      "to": "api",
+      "y": 916,
+      "label": "allowed, or 409 MEMBERSHIP_LAST_OWNER_CONFLICT",
+      "variant": "return"
+    },
+    { "id": "remove-member-row", "from": "api", "to": "db", "y": 948, "label": "removeMember(workspaceId, memberId)" },
+    { "id": "audit-member-removed", "from": "api", "to": "audit", "y": 980, "label": "workspace.member.removed" },
+    { "id": "sync-seats-after-remove", "from": "api", "to": "seat", "y": 1012, "label": "syncWorkspaceSeats(workspaceId)" },
+    { "id": "seats-synced-remove", "from": "seat", "to": "api", "y": 1044, "label": "seats synced", "variant": "return" },
+    { "id": "remove-member-response", "from": "api", "to": "web", "y": 1076, "label": "200 removed member", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "manager", "from": 174, "to": 186, "type": "external" },
+    { "participant": "manager", "from": 558, "to": 570, "type": "external" },
+    { "participant": "manager", "from": 814, "to": 826, "type": "external" },
+    { "participant": "web", "from": 174, "to": 538, "type": "frontend" },
+    { "participant": "web", "from": 558, "to": 794, "type": "frontend" },
+    { "participant": "web", "from": 814, "to": 1082, "type": "frontend" },
+    { "participant": "api", "from": 206, "to": 538, "type": "backend" },
+    { "participant": "api", "from": 590, "to": 794, "type": "backend" },
+    { "participant": "api", "from": 846, "to": 1082, "type": "backend" },
+    { "participant": "db", "from": 238, "to": 410, "type": "database" },
+    { "participant": "db", "from": 686, "to": 730, "type": "database" },
+    { "participant": "db", "from": 942, "to": 954, "type": "database" },
+    { "participant": "guards", "from": 622, "to": 666, "type": "backend" },
+    { "participant": "guards", "from": 878, "to": 922, "type": "backend" },
+    { "participant": "audit", "from": 430, "to": 442, "type": "backend" },
+    { "participant": "audit", "from": 750, "to": 762, "type": "backend" },
+    { "participant": "audit", "from": 974, "to": 986, "type": "backend" },
+    { "participant": "seat", "from": 462, "to": 506, "type": "backend" },
+    { "participant": "seat", "from": 1006, "to": 1050, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Add By Existing Email",
+      "items": [
+        "Adding requires an existing user account for that email; missing users return 404 MEMBERSHIP_USER_NOT_FOUND",
+        "Duplicate membership is checked before insert and returns 409 MEMBERSHIP_ALREADY_EXISTS",
+        "Owners and admins may add members; only an owner may assign the owner role",
+        "Successful add records workspace.member.added and then calls syncWorkspaceSeats"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Last-Owner And Version Guards",
+      "items": [
+        "Demoting an existing owner or removing an owner requires the owner role and assertNotLastOwner",
+        "When the workspace has one owner, demotion or removal returns 409 MEMBERSHIP_LAST_OWNER_CONFLICT",
+        "Role updates carry the member version; stale writes return 409 MEMBERSHIP_VERSION_CONFLICT",
+        "Owners and admins can manage non-owner members; admin changes targeting an owner require the owner role"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Seat Sync And Audit Outcomes",
+      "items": [
+        "Seat sync runs after member add and after member removal, not after a role change",
+        "Audit records workspace.member.added, workspace.member.role_updated, and workspace.member.removed",
+        "The Members settings page exists at /w/:workspaceSlug/settings/members, while its settings sidebar item is disabled with a Feature not available tooltip"
+      ]
+    }
+  ]
+}

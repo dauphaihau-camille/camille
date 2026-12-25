@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Teamspace Lifecycle",
+    "subtitle": "List, create, update, permission checks, stale-version conflict, audit, and the create-only web boundary",
+    "output": "teamspace-lifecycle.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "actor", "type": "external", "label": "Member", "sublabel": "API or web" },
+    { "id": "web", "type": "frontend", "label": "Teamspaces UI", "sublabel": "list + create" },
+    { "id": "api", "type": "backend", "label": "Teamspace API", "sublabel": "/teamspaces" },
+    { "id": "ws", "type": "backend", "label": "Workspace Repo", "sublabel": "role lookup" },
+    { "id": "repo", "type": "backend", "label": "Teamspace Repo", "sublabel": "optimistic lock" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "teamspaces" },
+    { "id": "audit", "type": "backend", "label": "AuditService", "sublabel": "audit events" }
+  ],
+  "segments": [
+    { "from": 160, "to": 436, "label": "List teamspaces · web sidebar" },
+    { "from": 442, "to": 736, "label": "Create teamspace · web create dialog" },
+    { "from": 742, "to": 1128, "label": "Update teamspace · API + shared client only" }
+  ],
+  "messages": [
+    {
+      "id": "open-sidebar",
+      "from": "actor",
+      "to": "web",
+      "y": 180,
+      "label": "open Teamspaces sidebar",
+      "variant": "emphasis"
+    },
+    {
+      "id": "list-teamspaces",
+      "from": "web",
+      "to": "api",
+      "y": 210,
+      "label": "GET /v1/workspaces/:workspaceId/teamspaces"
+    },
+    {
+      "id": "resolve-workspace-list",
+      "from": "api",
+      "to": "ws",
+      "y": 240,
+      "label": "resolve workspace membership"
+    },
+    {
+      "id": "workspace-list-return",
+      "from": "ws",
+      "to": "api",
+      "y": 270,
+      "label": "workspace or 404 TEAMSPACE_WORKSPACE_NOT_FOUND",
+      "variant": "return"
+    },
+    { "id": "repo-list", "from": "api", "to": "repo", "y": 300, "label": "findAllByWorkspaceId" },
+    { "id": "db-list", "from": "repo", "to": "db", "y": 330, "label": "select teamspaces order by name" },
+    { "id": "db-list-return", "from": "db", "to": "repo", "y": 360, "label": "teamspace rows", "variant": "return" },
+    { "id": "repo-list-return", "from": "repo", "to": "api", "y": 390, "label": "teamspace summaries", "variant": "return" },
+    { "id": "list-response", "from": "api", "to": "web", "y": 420, "label": "200 teamspaces", "variant": "return" },
+    {
+      "id": "create-dialog",
+      "from": "actor",
+      "to": "web",
+      "y": 450,
+      "label": "create teamspace dialog",
+      "variant": "emphasis"
+    },
+    {
+      "id": "create-teamspace",
+      "from": "web",
+      "to": "api",
+      "y": 480,
+      "label": "POST /v1/workspaces/:workspaceId/teamspaces",
+      "variant": "emphasis"
+    },
+    {
+      "id": "resolve-workspace-create",
+      "from": "api",
+      "to": "ws",
+      "y": 510,
+      "label": "resolve workspace + canEditWorkspace(role)"
+    },
+    {
+      "id": "permission-create-return",
+      "from": "ws",
+      "to": "api",
+      "y": 540,
+      "label": "owner/admin ok; member → 403 TEAMSPACE_PERMISSION_DENIED",
+      "variant": "return"
+    },
+    {
+      "id": "repo-create",
+      "from": "api",
+      "to": "repo",
+      "y": 570,
+      "label": "create(name, description, accessMode)"
+    },
+    {
+      "id": "db-insert",
+      "from": "repo",
+      "to": "db",
+      "y": 600,
+      "label": "insert teamspace version = 1, default open"
+    },
+    { "id": "db-insert-return", "from": "db", "to": "repo", "y": 630, "label": "teamspace row", "variant": "return" },
+    { "id": "repo-create-return", "from": "repo", "to": "api", "y": 660, "label": "created summary", "variant": "return" },
+    { "id": "audit-created", "from": "api", "to": "audit", "y": 690, "label": "teamspace.created" },
+    { "id": "create-response", "from": "api", "to": "web", "y": 720, "label": "201 created teamspace", "variant": "return" },
+    {
+      "id": "update-api-call",
+      "from": "actor",
+      "to": "api",
+      "y": 750,
+      "label": "PATCH /v1/teamspaces/:teamspaceId { version, ... }",
+      "variant": "emphasis"
+    },
+    { "id": "repo-find", "from": "api", "to": "repo", "y": 780, "label": "findById(teamspaceId)" },
+    {
+      "id": "repo-find-return",
+      "from": "repo",
+      "to": "api",
+      "y": 810,
+      "label": "teamspace or 404 TEAMSPACE_NOT_FOUND",
+      "variant": "return"
+    },
+    { "id": "resolve-workspace-update", "from": "api", "to": "ws", "y": 840, "label": "resolve caller workspace role" },
+    { "id": "workspace-update-return", "from": "ws", "to": "api", "y": 870, "label": "role or 404 TEAMSPACE_WORKSPACE_NOT_FOUND", "variant": "return" },
+    {
+      "id": "member-role-check",
+      "from": "api",
+      "to": "repo",
+      "y": 900,
+      "label": "findMemberRole for non-admin callers"
+    },
+    { "id": "member-role-return", "from": "repo", "to": "api", "y": 930, "label": "manager or none", "variant": "return" },
+    {
+      "id": "repo-update",
+      "from": "api",
+      "to": "repo",
+      "y": 960,
+      "label": "update({ version, name?, description?, accessMode? })"
+    },
+    { "id": "db-lock", "from": "repo", "to": "db", "y": 990, "label": "optimistic lock on version" },
+    {
+      "id": "db-lock-return",
+      "from": "db",
+      "to": "repo",
+      "y": 1020,
+      "label": "current → write; stale → OptimisticLockError",
+      "variant": "return"
+    },
+    {
+      "id": "repo-update-return",
+      "from": "repo",
+      "to": "api",
+      "y": 1050,
+      "label": "updated summary, or 409 TEAMSPACE_VERSION_CONFLICT",
+      "variant": "return"
+    },
+    { "id": "audit-updated", "from": "api", "to": "audit", "y": 1080, "label": "teamspace.updated (success only)" },
+    {
+      "id": "update-response",
+      "from": "api",
+      "to": "actor",
+      "y": 1110,
+      "label": "200 updated teamspace | 409 TEAMSPACE_VERSION_CONFLICT",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    { "participant": "actor", "from": 174, "to": 186, "type": "external" },
+    { "participant": "actor", "from": 444, "to": 456, "type": "external" },
+    { "participant": "actor", "from": 744, "to": 756, "type": "external" },
+    { "participant": "web", "from": 174, "to": 426, "type": "frontend" },
+    { "participant": "web", "from": 444, "to": 726, "type": "frontend" },
+    { "participant": "api", "from": 204, "to": 426, "type": "backend" },
+    { "participant": "api", "from": 474, "to": 726, "type": "backend" },
+    { "participant": "api", "from": 744, "to": 1116, "type": "backend" },
+    { "participant": "ws", "from": 234, "to": 276, "type": "backend" },
+    { "participant": "ws", "from": 504, "to": 546, "type": "backend" },
+    { "participant": "ws", "from": 834, "to": 876, "type": "backend" },
+    { "participant": "repo", "from": 294, "to": 396, "type": "backend" },
+    { "participant": "repo", "from": 564, "to": 666, "type": "backend" },
+    { "participant": "repo", "from": 774, "to": 816, "type": "backend" },
+    { "participant": "repo", "from": 894, "to": 936, "type": "backend" },
+    { "participant": "repo", "from": 954, "to": 1056, "type": "backend" },
+    { "participant": "db", "from": 324, "to": 366, "type": "database" },
+    { "participant": "db", "from": 594, "to": 636, "type": "database" },
+    { "participant": "db", "from": 984, "to": 1026, "type": "database" },
+    { "participant": "audit", "from": 684, "to": 696, "type": "backend" },
+    { "participant": "audit", "from": 1074, "to": 1086, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "API Surface And Permissions",
+      "items": [
+        "GET and POST /v1/workspaces/:workspaceId/teamspaces serve workspace members",
+        "PATCH /v1/teamspaces/:teamspaceId is the only update surface; there is no delete endpoint or membership endpoint",
+        "Creating requires workspace owner or admin; updating allows workspace owner/admin or a teamspace manager",
+        "Callers who are not allowed receive 403 TEAMSPACE_PERMISSION_DENIED, and unknown IDs return 404 TEAMSPACE_NOT_FOUND or TEAMSPACE_WORKSPACE_NOT_FOUND"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Web Create-Only Boundary",
+      "items": [
+        "The Teamspaces sidebar lists teamspaces and opens a create dialog with name, description, and open/restricted security",
+        "Sidebar create actions are not role-gated client-side; POST rejects members with 403 TEAMSPACE_PERMISSION_DENIED",
+        "The web app never calls the shared updateTeamspace client and exposes no teamspace edit UI",
+        "Demo-guide teamspace roles come from seeded data, not a management surface"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Validation, Conflict, And Audit",
+      "items": [
+        "Teamspace names must be at least 2 characters and at most 80; descriptions are capped at 280",
+        "Access modes are open and restricted, defaulting to open at creation",
+        "Every update requires the caller's current version; a stale PATCH fails the optimistic lock and returns 409 TEAMSPACE_VERSION_CONFLICT",
+        "Successful create and update record teamspace.created and teamspace.updated audit events; failed writes emit no success audit"
+      ]
+    }
+  ]
+}

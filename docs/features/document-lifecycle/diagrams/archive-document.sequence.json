@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Archive Document",
+    "output": "archive-document.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "editor", "type": "external", "label": "Editor", "sublabel": "toolbar / tree" },
+    { "id": "toolbar", "type": "frontend", "label": "Toolbar", "sublabel": "Move to Trash" },
+    { "id": "archiveApi", "type": "backend", "label": "Archive API", "sublabel": "POST archive" },
+    { "id": "accessResolver", "type": "security", "label": "Access Check", "sublabel": "canEdit" },
+    { "id": "commandRepo", "type": "database", "label": "Doc Repo", "sublabel": "tx + version lock" },
+    { "id": "publishRepo", "type": "database", "label": "Publish Repo", "sublabel": "unpublish subtree" },
+    { "id": "jobQueue", "type": "messagebus", "label": "Job Queue", "sublabel": "delayed cleanup" },
+    { "id": "audit", "type": "backend", "label": "Audit", "sublabel": "document.archived" }
+  ],
+  "segments": [
+    { "from": 148, "to": 250, "label": "Authorize + lock version" },
+    { "from": 260, "to": 420, "label": "Archive subtree transaction" },
+    { "from": 430, "to": 600, "label": "Unpublish + audit" },
+    { "from": 610, "to": 830, "label": "Schedule cleanup + outcome" }
+  ],
+  "messages": [
+    { "id": "move-to-trash", "from": "editor", "to": "toolbar", "y": 160, "label": "Move to Trash", "variant": "emphasis" },
+    { "id": "archive-request", "from": "toolbar", "to": "archiveApi", "y": 195, "label": "POST /documents/:id/archive", "variant": "emphasis" },
+    { "id": "find-document", "from": "archiveApi", "to": "commandRepo", "y": 230, "label": "find document + workspace" },
+    { "id": "check-edit", "from": "archiveApi", "to": "accessResolver", "y": 265, "label": "resolve canEdit" },
+    { "id": "edit-denied", "from": "accessResolver", "to": "archiveApi", "y": 300, "label": "permission denied", "variant": "security" },
+    { "id": "lock-version", "from": "archiveApi", "to": "commandRepo", "y": 335, "label": "lockDocumentVersion(version)" },
+    { "id": "version-conflict", "from": "commandRepo", "to": "archiveApi", "y": 370, "label": "version conflict", "variant": "security" },
+    { "id": "find-descendants", "from": "archiveApi", "to": "commandRepo", "y": 405, "label": "findDescendants(documentId)" },
+    { "id": "begin-transaction", "from": "archiveApi", "to": "commandRepo", "y": 445, "label": "withTransaction", "variant": "emphasis" },
+    { "id": "stamp-archived-at", "from": "archiveApi", "to": "commandRepo", "y": 485, "label": "set same archivedAt on subtree" },
+    { "id": "remove-refs", "from": "archiveApi", "to": "commandRepo", "y": 520, "label": "remove subdoc blocks from referrers", "variant": "security" },
+    { "id": "save-subtree", "from": "archiveApi", "to": "commandRepo", "y": 560, "label": "saveDocuments(root + descendants)" },
+    { "id": "commit", "from": "commandRepo", "to": "archiveApi", "y": 595, "label": "archived root committed", "variant": "return" },
+    { "id": "unpublish", "from": "archiveApi", "to": "publishRepo", "y": 630, "label": "unpublishDocument(root)", "variant": "security" },
+    { "id": "unpublish-return", "from": "publishRepo", "to": "archiveApi", "y": 670, "label": "published rows removed", "variant": "return" },
+    { "id": "record-audit", "from": "archiveApi", "to": "audit", "y": 705, "label": "record document.archived" },
+    { "id": "dispatch-cleanup", "from": "archiveApi", "to": "jobQueue", "y": 740, "label": "dispatch permanently-delete-archived", "variant": "emphasis" },
+    { "id": "dispatch-failed", "from": "jobQueue", "to": "archiveApi", "y": 780, "label": "dispatch error", "variant": "dashed" },
+    { "id": "archive-return", "from": "archiveApi", "to": "toolbar", "y": 810, "label": "archived DocumentSummary", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "toolbar", "from": 154, "to": 205, "type": "frontend" },
+    { "participant": "archiveApi", "from": 189, "to": 820, "type": "backend" },
+    { "participant": "accessResolver", "from": 259, "to": 310, "type": "security" },
+    { "participant": "commandRepo", "from": 224, "to": 242, "type": "database" },
+    { "participant": "commandRepo", "from": 329, "to": 380, "type": "database" },
+    { "participant": "commandRepo", "from": 439, "to": 605, "type": "database" },
+    { "participant": "publishRepo", "from": 624, "to": 676, "type": "database" },
+    { "participant": "audit", "from": 699, "to": 715, "type": "backend" },
+    { "participant": "jobQueue", "from": 734, "to": 795, "type": "messagebus" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Guards Before Mutation",
+      "items": [
+        "Archive requires edit capability resolved from owner, teamspace, and workspace role",
+        "The root version is locked before and again inside the transaction",
+        "Version mismatch raises DocumentVersionConflictError; missing edit capability raises DocumentPermissionDeniedError"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Subtree Consistency",
+      "items": [
+        "Root and every descendant receive the same archivedAt timestamp",
+        "Subdocument reference blocks are removed from parent and external referencing documents; referrers inside the archived subtree are skipped",
+        "Published rows for the subtree are deleted and the root is marked unpublished"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Cleanup Dispatch Is Best Effort",
+      "items": [
+        "Cleanup is dispatched with a 30-day delay and deduplicated by document id and archivedAt",
+        "A dispatch failure logs a warning and does not roll back the archive",
+        "Audit records document.archived with the workspace id"
+      ]
+    }
+  ]
+}

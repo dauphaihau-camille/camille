@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Search And Favorites Main Flow",
+    "output": "search-and-favorites-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "workspace user" },
+    { "id": "surface", "type": "frontend", "label": "Sidebar + Search", "sublabel": "dialog · favorites" },
+    { "id": "toggle", "type": "frontend", "label": "Favorite Star", "sublabel": "toolbar · tree" },
+    { "id": "route", "type": "frontend", "label": "Document Route", "sublabel": "workspace document" },
+    { "id": "api", "type": "backend", "label": "Search + Fav API", "sublabel": "use cases · routes" },
+    { "id": "access", "type": "security", "label": "Access Resolver", "sublabel": "canView policy" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "visits · favorites" }
+  ],
+  "segments": [
+    { "from": 160, "to": 590, "label": "Search: query → access filter → navigate" },
+    { "from": 600, "to": 870, "label": "Sidebar: visible favorites list" },
+    { "from": 880, "to": 1380, "label": "Favorite status + toggle" }
+  ],
+  "messages": [
+    { "id": "open-search", "from": "member", "to": "surface", "y": 172, "label": "open search (⌘K or sidebar)", "variant": "emphasis" },
+    { "id": "search-request", "from": "surface", "to": "api", "y": 212, "label": "GET /workspaces/:id/search/documents" },
+    { "id": "search-query", "from": "api", "to": "db", "y": 252, "label": "recent visits OR full-text prefix query" },
+    { "id": "search-candidates", "from": "db", "to": "api", "y": 292, "label": "candidate docs + matched_text", "variant": "return" },
+    { "id": "search-access", "from": "api", "to": "access", "y": 332, "label": "resolve canView for each candidate", "variant": "security" },
+    { "id": "search-visible", "from": "access", "to": "api", "y": 372, "label": "viewable set · inaccessible dropped", "variant": "return" },
+    { "id": "search-response", "from": "api", "to": "surface", "y": 412, "label": "200 summaries with breadcrumb_path", "variant": "return" },
+    { "id": "search-render", "from": "surface", "to": "member", "y": 452, "label": "recent visits or matching results", "variant": "return" },
+    { "id": "select-result", "from": "member", "to": "surface", "y": 492, "label": "select result", "variant": "emphasis" },
+    { "id": "navigate-doc", "from": "surface", "to": "route", "y": 532, "label": "push document(publicId, title)", "variant": "emphasis" },
+    { "id": "open-document", "from": "route", "to": "member", "y": 572, "label": "opened document · visit recorded", "variant": "return" },
+
+    { "id": "favorites-request", "from": "surface", "to": "api", "y": 612, "label": "GET /workspaces/:id/favorites" },
+    { "id": "favorites-rows", "from": "api", "to": "db", "y": 652, "label": "non-archived favorite rows + documents" },
+    { "id": "favorites-loaded", "from": "db", "to": "api", "y": 692, "label": "favorite rows + documents", "variant": "return" },
+    { "id": "favorites-access", "from": "api", "to": "access", "y": 732, "label": "resolve canView + access summary", "variant": "security" },
+    { "id": "favorites-visible", "from": "access", "to": "api", "y": 772, "label": "visible favorites + capabilities", "variant": "return" },
+    { "id": "favorites-response", "from": "api", "to": "surface", "y": 812, "label": "200 favorites list with access summary", "variant": "return" },
+    { "id": "favorites-render", "from": "surface", "to": "member", "y": 852, "label": "Favorites tree group or hidden", "variant": "return" },
+
+    { "id": "toggle-star", "from": "member", "to": "toggle", "y": 892, "label": "click star (toolbar or tree node)", "variant": "emphasis" },
+    { "id": "status-request", "from": "toggle", "to": "api", "y": 932, "label": "GET /documents/:id/favorite" },
+    { "id": "status-access", "from": "api", "to": "access", "y": 972, "label": "active document + canView", "variant": "security" },
+    { "id": "status-allowed", "from": "access", "to": "api", "y": 1012, "label": "allowed", "variant": "return" },
+    { "id": "status-row", "from": "api", "to": "db", "y": 1052, "label": "find favorite row for current user" },
+    { "id": "status-result", "from": "db", "to": "api", "y": 1092, "label": "row or none", "variant": "return" },
+    { "id": "status-response", "from": "api", "to": "toggle", "y": 1132, "label": "200 { document_id, is_favorite }", "variant": "return" },
+    { "id": "toggle-mutate", "from": "toggle", "to": "api", "y": 1172, "label": "POST or DELETE /documents/:id/favorite", "variant": "emphasis" },
+    { "id": "mutate-save", "from": "api", "to": "db", "y": 1212, "label": "insert/delete row + audit event" },
+    { "id": "mutate-result", "from": "db", "to": "api", "y": 1252, "label": "saved", "variant": "return" },
+    { "id": "mutate-response", "from": "api", "to": "toggle", "y": 1292, "label": "201/200 { is_favorite }", "variant": "return" },
+    { "id": "invalidate-refresh", "from": "toggle", "to": "surface", "y": 1332, "label": "invalidate favorite queries" },
+    { "id": "toast-outcome", "from": "toggle", "to": "member", "y": 1372, "label": "toast Added/Removed or error", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "surface", "from": 166, "to": 580, "type": "frontend" },
+    { "participant": "surface", "from": 606, "to": 860, "type": "frontend" },
+    { "participant": "toggle", "from": 886, "to": 1376, "type": "frontend" },
+    { "participant": "route", "from": 526, "to": 580, "type": "frontend" },
+    { "participant": "api", "from": 206, "to": 416, "type": "backend" },
+    { "participant": "api", "from": 606, "to": 818, "type": "backend" },
+    { "participant": "api", "from": 926, "to": 1136, "type": "backend" },
+    { "participant": "api", "from": 1166, "to": 1296, "type": "backend" },
+    { "participant": "access", "from": 326, "to": 376, "type": "security" },
+    { "participant": "access", "from": 726, "to": 776, "type": "security" },
+    { "participant": "access", "from": 966, "to": 1016, "type": "security" },
+    { "participant": "db", "from": 246, "to": 296, "type": "database" },
+    { "participant": "db", "from": 646, "to": 696, "type": "database" },
+    { "participant": "db", "from": 1046, "to": 1096, "type": "database" },
+    { "participant": "db", "from": 1206, "to": 1256, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Search Path & Visibility Gate",
+      "items": [
+        "Empty or whitespace q skips full-text search and returns recent visits ordered by last_visited_at desc, default limit 20",
+        "Non-empty q matches documents.search_vector (title weight A, extracted search_text weight B) using the simple configuration",
+        "Both paths run every candidate through DocumentAccessResolver and only canView documents are returned",
+        "Unknown or inaccessible workspace returns SEARCH_WORKSPACE_NOT_FOUND as not found; dialog requests limit 12 with no-store"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Result Summary Shape",
+      "items": [
+        "Summaries include document_id, public_id, workspace_id, teamspace_id, parent_document_id, title, has_content, breadcrumb_path, updated_by_name, matched_text, updated_at",
+        "breadcrumb_path starts with the teamspace name when present, then active ancestor titles from root to parent",
+        "matched_text is an optional literal substring snippet clipped to about 160 characters and omitted when the raw query is not found in search_text",
+        "visited_at is included only for results from the recent-visits path"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Favorites List Boundary",
+      "items": [
+        "Favorites are per user, per workspace, non-archived, ordered by favorite creation time descending",
+        "Each favorite is filtered through the access resolver and exposes permission, can_view, can_edit, and can_manage",
+        "Favorites group renders through the document tree list with favorites scope and hides when empty or 404",
+        "Other favorites list errors show the Favorites unavailable message"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Favorite Toggle Outcomes",
+      "items": [
+        "Favorite status, add, and remove require an active document and a view check; missing or inaccessible documents return FAVORITE_DOCUMENT_NOT_FOUND",
+        "Add and remove are idempotent; document.favorited and document.unfavorited audit events are recorded only when a favorite row is created or removed",
+        "Optimistic updates cover favorite status, document detail, navigation favorite flags, and the cached workspace favorites list; failure restores them and shows Could not update favorites",
+        "Success shows Added to favorites or Removed from favorites and invalidates relevant queries so the sidebar refreshes"
+      ]
+    }
+  ]
+}

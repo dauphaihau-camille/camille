@@ -1,0 +1,312 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Publish Lifecycle",
+    "subtitle": "Draft → live → unpublished or archived; archive auto-unpublishes; restore does not republish",
+    "output": "publish-lifecycle.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "Document state / publish UI" },
+        "backend": { "label": "Archive or restore operation" },
+        "database": { "label": "Published row or guard data" },
+        "external": { "label": "Anonymous public read outcome" },
+        "security": { "label": "Unpublish override or blocked read" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "document", "label": "Document State" },
+    { "id": "unpublished", "label": "Unpublished Branch", "variant": "exception" },
+    { "id": "rows", "label": "published_documents" },
+    { "id": "public_read", "label": "Public Read" }
+  ],
+  "mainPath": [
+    "draft",
+    "live",
+    "unpublished"
+  ],
+  "nodes": [
+    {
+      "id": "draft",
+      "lane": "document",
+      "col": 0,
+      "type": "frontend",
+      "label": "Draft",
+      "sublabel": "active, no public_path",
+      "tag": "unpublished",
+      "icon": "waiting"
+    },
+    {
+      "id": "live",
+      "lane": "document",
+      "col": 1,
+      "type": "frontend",
+      "label": "Live",
+      "sublabel": "public_path /share/{id}",
+      "tag": "published",
+      "icon": "success"
+    },
+    {
+      "id": "archived",
+      "lane": "document",
+      "col": 3,
+      "type": "backend",
+      "label": "Archived",
+      "sublabel": "archived_at set; Restore only",
+      "tag": "archived",
+      "icon": "failure"
+    },
+    {
+      "id": "restored",
+      "lane": "document",
+      "col": 4,
+      "type": "backend",
+      "label": "Restored",
+      "sublabel": "active, still unpublished",
+      "tag": "no republish",
+      "icon": "waiting"
+    },
+    {
+      "id": "republish_needed",
+      "lane": "document",
+      "col": 5,
+      "type": "frontend",
+      "label": "Explicit Publish",
+      "sublabel": "clears root override",
+      "tag": "required"
+    },
+    {
+      "id": "unpublished",
+      "lane": "unpublished",
+      "col": 2,
+      "type": "frontend",
+      "label": "Unpublished",
+      "sublabel": "root override = 'unpublished'",
+      "tag": "active, rows removed",
+      "icon": "neutral"
+    },
+    {
+      "id": "no_row",
+      "lane": "rows",
+      "col": 0,
+      "type": "database",
+      "label": "No published row",
+      "sublabel": "draft has no public_path"
+    },
+    {
+      "id": "live_row",
+      "lane": "rows",
+      "col": 1,
+      "type": "database",
+      "label": "published_documents row",
+      "sublabel": "unique per document_id",
+      "tag": "subtree target"
+    },
+    {
+      "id": "rows_deleted",
+      "lane": "rows",
+      "col": 2,
+      "type": "database",
+      "label": "Rows deleted",
+      "sublabel": "root + descendant rows"
+    },
+    {
+      "id": "archived_guard",
+      "lane": "rows",
+      "col": 3,
+      "type": "security",
+      "label": "Archived guard",
+      "sublabel": "row linked to archived_at"
+    },
+    {
+      "id": "restored_no_row",
+      "lane": "rows",
+      "col": 4,
+      "type": "database",
+      "label": "Still no row",
+      "sublabel": "restore leaves override"
+    },
+    {
+      "id": "pub_404_draft",
+      "lane": "public_read",
+      "col": 0,
+      "type": "external",
+      "label": "404 Not Found",
+      "sublabel": "GET /v1/published/:id"
+    },
+    {
+      "id": "pub_200",
+      "lane": "public_read",
+      "col": 1,
+      "type": "external",
+      "label": "200 Public Page",
+      "sublabel": "current content; no-store"
+    },
+    {
+      "id": "pub_404_unpublished",
+      "lane": "public_read",
+      "col": 2,
+      "type": "external",
+      "label": "404 Not Found",
+      "sublabel": "published row deleted"
+    },
+    {
+      "id": "pub_403",
+      "lane": "public_read",
+      "col": 3,
+      "type": "security",
+      "label": "403 Forbidden",
+      "sublabel": "ArchivedDocument...Error"
+    },
+    {
+      "id": "pub_404_restored",
+      "lane": "public_read",
+      "col": 4,
+      "type": "external",
+      "label": "404 Not Found",
+      "sublabel": "restored, not republished"
+    }
+  ],
+  "edges": [
+    {
+      "id": "draft-publish",
+      "from": "draft",
+      "to": "live",
+      "label": "Publish",
+      "role": "main"
+    },
+    {
+      "id": "draft-no-row",
+      "from": "draft",
+      "to": "no_row",
+      "label": "no row yet",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "no-row-read-404",
+      "from": "no_row",
+      "to": "pub_404_draft",
+      "label": "row missing",
+      "role": "error"
+    },
+    {
+      "id": "live-row-public",
+      "from": "live",
+      "to": "live_row",
+      "label": "row linked",
+      "role": "async"
+    },
+    {
+      "id": "row-public-200",
+      "from": "live_row",
+      "to": "pub_200",
+      "label": "public read succeeds",
+      "role": "main"
+    },
+    {
+      "id": "live-unpublish",
+      "from": "live",
+      "to": "unpublished",
+      "label": "Unpublish",
+      "role": "main"
+    },
+    {
+      "id": "unpublish-rows-deleted",
+      "from": "unpublished",
+      "to": "rows_deleted",
+      "label": "override set; rows deleted",
+      "role": "main"
+    },
+    {
+      "id": "deleted-read-404",
+      "from": "rows_deleted",
+      "to": "pub_404_unpublished",
+      "label": "row missing",
+      "role": "error"
+    },
+    {
+      "id": "live-archive",
+      "from": "live",
+      "to": "archived",
+      "label": "Archive / auto-unpublish",
+      "role": "branch"
+    },
+    {
+      "id": "archive-guard",
+      "from": "archived",
+      "to": "archived_guard",
+      "label": "archived_at guard",
+      "role": "async"
+    },
+    {
+      "id": "guard-read-403",
+      "from": "archived_guard",
+      "to": "pub_403",
+      "label": "archived row rejected",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "archive-restore",
+      "from": "archived",
+      "to": "restored",
+      "label": "Restore",
+      "role": "branch"
+    },
+    {
+      "id": "restore-no-publish",
+      "from": "restored",
+      "to": "restored_no_row",
+      "label": "does not republish",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "restored-read-404",
+      "from": "restored_no_row",
+      "to": "pub_404_restored",
+      "label": "row missing",
+      "role": "error"
+    },
+    {
+      "id": "restored-needs-publish",
+      "from": "restored",
+      "to": "republish_needed",
+      "label": "needs Publish",
+      "role": "branch",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Publish / Unpublish Lifecycle",
+      "items": [
+        "Draft has no published row; Publish creates or reuses rows for the active subtree and moves the document to Live",
+        "Unpublish sets public_access_override = 'unpublished' on the root and deletes published rows for the root and its descendants",
+        "Republishing the root clears the root override but does not clear overrides on descendants"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Archive Automatically Unpublishes",
+      "items": [
+        "ArchiveDocumentUseCase sets archived_at on the document and its descendants, then calls publishRepository.unpublishDocument(root)",
+        "Public reads check the published document's document.archived_at and return 403 Forbidden when present",
+        "The archived publish tab offers Restore only; archived documents cannot be published"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Restore Does Not Republish",
+      "items": [
+        "Restore clears archived_at only and creates no published rows",
+        "A restored document remains unpublished and needs an explicit Publish action",
+        "Public read stays 404 Not Found until a published row exists again"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "AI Trial Pool",
+    "output": "ai-trial-pool.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "AI chat request", "icon": "person" },
+    { "id": "api", "type": "backend", "label": "AI Chat API", "sublabel": "turns + stream" },
+    { "id": "usecase", "type": "backend", "label": "Turn Use Case", "sublabel": "generate + settle" },
+    { "id": "access", "type": "backend", "label": "Access Checks", "sublabel": "session + context" },
+    { "id": "gate", "type": "backend", "label": "AI Gate", "sublabel": "trial reservations" },
+    { "id": "repo", "type": "database", "label": "AI Store", "sublabel": "turns+reservations" },
+    { "id": "provider", "type": "external", "label": "LLM Provider", "sublabel": "text generation" },
+    { "id": "clock", "type": "external", "label": "TTL Clock", "sublabel": "10-minute expiry", "icon": "clock" }
+  ],
+  "segments": [
+    { "from": 148, "to": 280, "label": "Validate before reserving" },
+    { "from": 288, "to": 450, "label": "Reserve or Business bypass" },
+    { "from": 458, "to": 552, "label": "Generate + normalize" },
+    { "from": 560, "to": 788, "label": "Persist then consume" },
+    { "from": 796, "to": 990, "label": "Release on failure / cancel" },
+    { "from": 998, "to": 1058, "label": "Reservation expiry" }
+  ],
+  "messages": [
+    { "id": "ai-request", "from": "member", "to": "api", "y": 164, "label": "create or stream AI chat turn" },
+    { "id": "ai-execute", "from": "api", "to": "usecase", "y": 198, "label": "execute / executeStream" },
+    { "id": "ai-validate", "from": "usecase", "to": "access", "y": 232, "label": "verify membership + session + documents" },
+    { "id": "ai-context", "from": "access", "to": "usecase", "y": 266, "label": "context ready or reject", "variant": "return" },
+
+    { "id": "ai-reserve", "from": "usecase", "to": "gate", "y": 300, "label": "reserveResponse(workspaceId)", "variant": "emphasis" },
+    { "id": "ai-reserve-write", "from": "gate", "to": "repo", "y": 334, "label": "reserveTrialResponse(allowance, expiresAt)" },
+    { "id": "ai-reserved", "from": "repo", "to": "gate", "y": 368, "label": "reserved row or null", "variant": "return" },
+    { "id": "ai-reservation", "from": "gate", "to": "usecase", "y": 402, "label": "reservation | null (Business)", "variant": "return" },
+    { "id": "ai-denied", "from": "gate", "to": "usecase", "y": 436, "label": "403 ai_response_limit_reached", "variant": "security" },
+
+    { "id": "ai-generate", "from": "usecase", "to": "provider", "y": 470, "label": "generateText / streamText", "variant": "emphasis" },
+    { "id": "ai-deltas", "from": "provider", "to": "usecase", "y": 504, "label": "text deltas → normalized blocks", "variant": "dashed" },
+    { "id": "ai-complete", "from": "provider", "to": "usecase", "y": 538, "label": "completed text or provider error", "variant": "return" },
+
+    { "id": "ai-persist", "from": "usecase", "to": "repo", "y": 572, "label": "createCompletedTurn(turn + blocks)" },
+    { "id": "ai-persisted", "from": "repo", "to": "usecase", "y": 606, "label": "turn persisted", "variant": "return" },
+    { "id": "ai-consume", "from": "usecase", "to": "gate", "y": 640, "label": "consumeReservation(reservation)" },
+    { "id": "ai-consume-write", "from": "gate", "to": "repo", "y": 674, "label": "status reserved → consumed" },
+    { "id": "ai-consumed", "from": "repo", "to": "gate", "y": 708, "label": "consumed", "variant": "return" },
+    { "id": "ai-turn-ready", "from": "usecase", "to": "api", "y": 742, "label": "completed turn / done event", "variant": "return" },
+    { "id": "ai-turn-response", "from": "api", "to": "member", "y": 776, "label": "200 turn / NDJSON done", "variant": "return" },
+
+    { "id": "ai-provider-error", "from": "provider", "to": "usecase", "y": 810, "label": "generation or stream error", "variant": "security" },
+    { "id": "ai-release", "from": "usecase", "to": "gate", "y": 844, "label": "releaseReservation(reservation)" },
+    { "id": "ai-release-write", "from": "gate", "to": "repo", "y": 878, "label": "status reserved → released" },
+    { "id": "ai-released", "from": "repo", "to": "gate", "y": 912, "label": "released", "variant": "return" },
+    { "id": "ai-failed", "from": "usecase", "to": "api", "y": 946, "label": "400 AI_GENERATION_FAILED", "variant": "security" },
+    { "id": "ai-error-response", "from": "api", "to": "member", "y": 980, "label": "error response; trial untouched", "variant": "return" },
+
+    { "id": "ai-expire", "from": "clock", "to": "repo", "y": 1014, "label": "reserved row passes expires_at", "variant": "dashed" },
+    { "id": "ai-expired-count", "from": "repo", "to": "clock", "y": 1048, "label": "excluded from counts; slot returns", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "api", "from": 158, "to": 204, "type": "backend" },
+    { "participant": "usecase", "from": 192, "to": 272, "type": "backend" },
+    { "participant": "access", "from": 226, "to": 272, "type": "backend" },
+    { "participant": "usecase", "from": 294, "to": 442, "type": "backend" },
+    { "participant": "gate", "from": 294, "to": 442, "type": "backend" },
+    { "participant": "repo", "from": 328, "to": 374, "type": "database" },
+    { "participant": "usecase", "from": 464, "to": 544, "type": "backend" },
+    { "participant": "provider", "from": 464, "to": 544, "type": "external" },
+    { "participant": "usecase", "from": 566, "to": 748, "type": "backend" },
+    { "participant": "repo", "from": 566, "to": 612, "type": "database" },
+    { "participant": "gate", "from": 634, "to": 714, "type": "backend" },
+    { "participant": "repo", "from": 668, "to": 714, "type": "database" },
+    { "participant": "api", "from": 736, "to": 782, "type": "backend" },
+    { "participant": "usecase", "from": 804, "to": 952, "type": "backend" },
+    { "participant": "provider", "from": 804, "to": 816, "type": "external" },
+    { "participant": "gate", "from": 838, "to": 918, "type": "backend" },
+    { "participant": "repo", "from": 872, "to": 918, "type": "database" },
+    { "participant": "api", "from": 940, "to": 986, "type": "backend" },
+    { "participant": "repo", "from": 1008, "to": 1054, "type": "database" },
+    { "participant": "clock", "from": 1008, "to": 1054, "type": "external" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Reserve Before The Provider Call",
+      "items": [
+        "Validation failures reject before any reservation is created",
+        "Free and Plus share allowance 10 + 5 × billable seats; reservation uses an advisory lock and counts consumed plus unexpired reserved rows",
+        "Business returns a null reservation and bypasses trial consumption entirely; exhaustion denies with 403 ai_response_limit_reached"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Consume Only After Persisted Completion",
+      "items": [
+        "Completed, normalized response is persisted as a chat turn before the reservation becomes consumed",
+        "Retrying generation consumes another response only if it succeeds; AI Append reuses a completed response with no new consumption",
+        "Entitlement summary reads remaining count and limitReached from consumed plus unexpired reserved rows"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Release And Expiry",
+      "items": [
+        "Provider failure, stream error, cancellation, or interruption releases the reservation without consumption",
+        "A reserved row past its 10-minute expires_at is excluded from counting and reserving without a status transition",
+        "GET /v1/workspaces/:workspaceId/ai/entitlement exposes remaining responses; exhausted AI UI disables sending and shows the upgrade card"
+      ]
+    }
+  ]
+}

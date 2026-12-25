@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Navigation Preferences",
+    "output": "navigation-preferences.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "workspace user" },
+    { "id": "entry", "type": "frontend", "label": "Workspace Entry", "sublabel": "route provider" },
+    { "id": "auth", "type": "frontend", "label": "Auth Redirect", "sublabel": "post-login" },
+    { "id": "tree", "type": "frontend", "label": "Document Tree", "sublabel": "tree scopes" },
+    { "id": "store", "type": "database", "label": "Tree Store", "sublabel": "local persisted" },
+    { "id": "api", "type": "backend", "label": "Preference API", "sublabel": "prefs + last-active" },
+    { "id": "db", "type": "database", "label": "PostgreSQL", "sublabel": "user + workspace" }
+  ],
+  "segments": [
+    { "from": 160, "to": 352, "label": "Workspace entry: best-effort last-active" },
+    { "from": 360, "to": 672, "label": "Post-auth redirect fallback" },
+    { "from": 680, "to": 940, "label": "Tree expansion hydration" },
+    { "from": 950, "to": 1220, "label": "Local toggle → debounced sync" }
+  ],
+  "messages": [
+    { "id": "enter-workspace", "from": "member", "to": "entry", "y": 172, "label": "enter /w/:workspaceSlug", "variant": "emphasis" },
+    { "id": "mark-last-active", "from": "entry", "to": "api", "y": 212, "label": "PATCH preferences/last-active" },
+    { "id": "mark-save", "from": "api", "to": "db", "y": 252, "label": "upsert last_active_at = now()" },
+    { "id": "mark-saved", "from": "db", "to": "api", "y": 292, "label": "preference saved", "variant": "return" },
+    { "id": "mark-ignored", "from": "api", "to": "entry", "y": 332, "label": "200 or error · failures ignored", "variant": "return" },
+
+    { "id": "auth-complete", "from": "member", "to": "auth", "y": 372, "label": "complete authentication", "variant": "emphasis" },
+    { "id": "auth-last-active", "from": "auth", "to": "api", "y": 412, "label": "GET /me/workspaces/last-active" },
+    { "id": "auth-last-query", "from": "api", "to": "db", "y": 452, "label": "latest non-null last_active_at for user" },
+    { "id": "auth-last-row", "from": "db", "to": "api", "y": 492, "label": "preference workspace or none", "variant": "return" },
+    { "id": "auth-last-response", "from": "api", "to": "auth", "y": 532, "label": "workspace if accessible, else null", "variant": "return" },
+    { "id": "auth-fallback", "from": "auth", "to": "api", "y": 572, "label": "GET /me/workspaces when null" },
+    { "id": "auth-list-response", "from": "api", "to": "auth", "y": 612, "label": "accessible workspaces", "variant": "return" },
+    { "id": "auth-navigate", "from": "auth", "to": "member", "y": 652, "label": "last-active → first → entry route", "variant": "return" },
+
+    { "id": "open-tree", "from": "member", "to": "tree", "y": 692, "label": "open document tree (treeScope)", "variant": "emphasis" },
+    { "id": "tree-preference", "from": "tree", "to": "api", "y": 732, "label": "GET /workspaces/:id/preferences" },
+    { "id": "pref-load", "from": "api", "to": "db", "y": 772, "label": "load preference for user + workspace" },
+    { "id": "pref-row", "from": "db", "to": "api", "y": 812, "label": "expanded ids by scope + activity", "variant": "return" },
+    { "id": "pref-response", "from": "api", "to": "tree", "y": 852, "label": "200 { navigation, activity }", "variant": "return" },
+    { "id": "hydrate-scope", "from": "tree", "to": "store", "y": 892, "label": "setExpandedDocumentIds + mark hydrated" },
+    { "id": "hydrate-local", "from": "store", "to": "tree", "y": 932, "label": "persisted expanded ids returned", "variant": "return" },
+
+    { "id": "toggle-expand", "from": "member", "to": "tree", "y": 972, "label": "toggle expand / collapse document", "variant": "emphasis" },
+    { "id": "local-toggle", "from": "tree", "to": "store", "y": 1012, "label": "toggleExpandedDocumentId in local store" },
+    { "id": "schedule-patch", "from": "tree", "to": "api", "y": 1052, "label": "PATCH preferences after 500 ms" },
+    { "id": "patch-save", "from": "api", "to": "db", "y": 1092, "label": "normalize + save expanded map" },
+    { "id": "patch-saved", "from": "db", "to": "api", "y": 1132, "label": "saved preference", "variant": "return" },
+    { "id": "patch-ok", "from": "api", "to": "tree", "y": 1172, "label": "200 preference", "variant": "return" },
+    { "id": "tree-persisted", "from": "tree", "to": "member", "y": 1212, "label": "expanded state persists and syncs", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "entry", "from": 166, "to": 336, "type": "frontend" },
+    { "participant": "auth", "from": 368, "to": 656, "type": "frontend" },
+    { "participant": "tree", "from": 688, "to": 936, "type": "frontend" },
+    { "participant": "tree", "from": 968, "to": 1216, "type": "frontend" },
+    { "participant": "store", "from": 888, "to": 936, "type": "database" },
+    { "participant": "store", "from": 1008, "to": 1016, "type": "database" },
+    { "participant": "api", "from": 206, "to": 336, "type": "backend" },
+    { "participant": "api", "from": 408, "to": 536, "type": "backend" },
+    { "participant": "api", "from": 568, "to": 616, "type": "backend" },
+    { "participant": "api", "from": 728, "to": 856, "type": "backend" },
+    { "participant": "api", "from": 1048, "to": 1176, "type": "backend" },
+    { "participant": "db", "from": 248, "to": 296, "type": "database" },
+    { "participant": "db", "from": 448, "to": 496, "type": "database" },
+    { "participant": "db", "from": 768, "to": 816, "type": "database" },
+    { "participant": "db", "from": 1088, "to": 1136, "type": "database" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Best-Effort Last Active",
+      "items": [
+        "Entering a workspace marks it last active with PATCH /v1/workspaces/:workspaceId/preferences/last-active once per workspace slug",
+        "Duplicate or pending workspace slugs are skipped within the session",
+        "Failures are ignored so inaccessible workspace routes do not interrupt redirect fallback handling",
+        "GET /v1/me/workspaces/last-active returns the stored workspace only when it is still in the user's accessible workspaces, otherwise null"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Post-Auth Redirect Order",
+      "items": [
+        "An explicit post-login redirect target wins over workspace fallback handling",
+        "Otherwise the app requests the last-active workspace, then the first accessible workspace, then the workspace entry route",
+        "Reset workspaces from the last-active preference resolve to null and fall through to the workspace list",
+        "Successful auth redirect invalidates auth and workspace queries before navigating"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Hydrate A Scope Once",
+      "items": [
+        "Tree scopes are private, favorites, shared, and teamspace:<id>",
+        "Each workspace and tree scope hydrates from the API preference expanded_document_ids_by_scope only when preference data exists and the scope is not yet marked hydrated",
+        "Hydration normalizes ids, writes them into the persisted local tree expansion store, marks the scope hydrated, and records the signature so hydration itself does not trigger a PATCH",
+        "The hydrated flag is in-memory per session while expandedByWorkspace persists locally"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Debounced Preference Sync",
+      "items": [
+        "Toggling a tree node immediately updates the local expansion store",
+        "A changed normalized signature schedules a PATCH after 500 ms; identical signatures are skipped",
+        "The PATCH merges the local expanded map for all scopes over the current server preference map and overrides the current treeScope",
+        "The API trims scope keys, drops empty scopes, trims and dedupes document ids, then saves the preference; pending sync is cancelled on unmount"
+      ]
+    }
+  ]
+}

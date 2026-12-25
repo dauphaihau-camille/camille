@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "OAuth Popup",
+    "output": "oauth-popup.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "visitor", "type": "external", "label": "Visitor", "sublabel": "browser" },
+    { "id": "web", "type": "frontend", "label": "Web /login", "sublabel": "OAuth buttons" },
+    { "id": "popup", "type": "frontend", "label": "OAuth Popup", "sublabel": "popup page" },
+    { "id": "provider", "type": "external", "label": "OAuth Provider", "sublabel": "Google/GitHub" },
+    { "id": "api", "type": "backend", "label": "Auth API", "sublabel": "/v1/auth/oauth" },
+    { "id": "users", "type": "database", "label": "OAuth Accounts", "sublabel": "link or create" },
+    { "id": "cookies", "type": "database", "label": "Auth Cookies", "sublabel": "session cookies" },
+    { "id": "app", "type": "frontend", "label": "Protected App", "sublabel": "app target" }
+  ],
+  "segments": [
+    { "from": 146, "to": 310, "label": "Open provider popup" },
+    { "from": 316, "to": 446, "label": "Callback · link or create + session" },
+    { "from": 452, "to": 536, "label": "Popup completes parent" },
+    { "from": 544, "to": 650, "label": "Blocked popup fallback" }
+  ],
+  "messages": [
+    { "id": "click-oauth", "from": "visitor", "to": "web", "y": 162, "label": "click Google or GitHub button", "variant": "emphasis" },
+    { "id": "open-popup", "from": "web", "to": "visitor", "y": 196, "label": "window.open oauth popup (520x720)", "variant": "return" },
+    { "id": "start-oauth", "from": "web", "to": "api", "y": 230, "label": "GET /v1/auth/oauth/{provider}?redirectTo=/oauth/popup?..." },
+    { "id": "provider-consent", "from": "api", "to": "provider", "y": 262, "label": "redirect to consent (email/profile or user:email)", "variant": "dashed" },
+    { "id": "provider-callback", "from": "provider", "to": "api", "y": 296, "label": "callback · provider identity + verified email", "variant": "emphasis" },
+    { "id": "link-or-create", "from": "api", "to": "users", "y": 330, "label": "existing OAuth account, or link verified email, or create active member" },
+    { "id": "set-cookies", "from": "api", "to": "cookies", "y": 362, "label": "Set-Cookie accessToken + refreshToken", "variant": "security" },
+    { "id": "callback-redirect", "from": "api", "to": "popup", "y": 394, "label": "302 to safe app-relative state (fallback /workspace)", "variant": "security" },
+    { "id": "post-message", "from": "popup", "to": "web", "y": 426, "label": "postMessage camille:oauth-complete (same origin)", "variant": "security" },
+    { "id": "close-popup", "from": "popup", "to": "visitor", "y": 456, "label": "window.close()", "variant": "return" },
+    { "id": "navigate-target", "from": "web", "to": "app", "y": 486, "label": "validate redirectTo + navigate safe target", "variant": "emphasis" },
+    { "id": "blocked-fallback", "from": "web", "to": "api", "y": 562, "label": "popup blocked → window.location.assign(oauth start)", "variant": "emphasis" },
+    { "id": "fallback-callback", "from": "api", "to": "popup", "y": 592, "label": "302 to /oauth/popup?redirectTo=..." },
+    { "id": "no-opener-redirect", "from": "popup", "to": "app", "y": 622, "label": "no opener or opener closed → location.replace(redirectTarget)", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 156, "to": 498, "type": "frontend" },
+    { "participant": "web", "from": 548, "to": 572, "type": "frontend" },
+    { "participant": "api", "from": 224, "to": 400, "type": "backend" },
+    { "participant": "api", "from": 556, "to": 586, "type": "backend" },
+    { "participant": "provider", "from": 256, "to": 302, "type": "external" },
+    { "participant": "users", "from": 324, "to": 336, "type": "database" },
+    { "participant": "cookies", "from": 356, "to": 368, "type": "database" },
+    { "participant": "popup", "from": 388, "to": 462, "type": "frontend" },
+    { "participant": "popup", "from": 586, "to": 628, "type": "frontend" },
+    { "participant": "app", "from": 480, "to": 492, "type": "frontend" },
+    { "participant": "app", "from": 616, "to": 628, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "One Flow, Two Providers",
+      "items": [
+        "Google and GitHub OAuth start only when both client credentials are configured; otherwise the API returns 404 OAUTH_PROVIDER_DISABLED",
+        "Callbacks require a verified email, link an existing provider account, link by email for an existing user, or create a new active member and emit user.created",
+        "Callbacks issue the standard session cookies and redirect into the same app-relative Post-Login Redirect path"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Popup Handoff + Blocked Fallback",
+      "items": [
+        "The login page opens a 520x720 popup through the OAuth start URL, whose callback returns to /oauth/popup?redirectTo=<safe target>, and listens for a same-origin camille:oauth-complete message",
+        "The popup posts the message to window.opener, then closes; if the popup is blocked, the login page navigates the same window to the OAuth start URL",
+        "When /oauth/popup loads without an open opener, it replaces itself with the validated redirect target"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Redirect Target Validation",
+      "items": [
+        "OAuth callback state and web getSafeRedirectTarget accept only targets starting with / and not //",
+        "Invalid or missing targets fall back to /workspace; /workspace then resolves last active workspace, first available workspace, or /workspace",
+        "Login, signup, forgot-password, and reset route helpers only carry redirectTo in the query string"
+      ]
+    }
+  ]
+}

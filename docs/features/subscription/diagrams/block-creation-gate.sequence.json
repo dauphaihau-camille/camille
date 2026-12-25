@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Block Creation Gate",
+    "output": "block-creation-gate.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "REST or editor", "icon": "person" },
+    { "id": "rest", "type": "backend", "label": "Document Commands", "sublabel": "create/subdoc/patch" },
+    { "id": "collab", "type": "backend", "label": "Collab Update", "sublabel": "Yjs update path" },
+    { "id": "ydoc", "type": "backend", "label": "Candidate Y.Doc", "sublabel": "project without commit" },
+    { "id": "gate", "type": "backend", "label": "Block Gate", "sublabel": "assertCanCreateBlocks" },
+    { "id": "summary", "type": "backend", "label": "Sub Entitlement", "sublabel": "plan + limit + count" },
+    { "id": "docs", "type": "database", "label": "Documents", "sublabel": "active content_json" }
+  ],
+  "segments": [
+    { "from": 148, "to": 582, "label": "Root + subdocument creation" },
+    { "from": 596, "to": 920, "label": "REST content replacement" },
+    { "from": 936, "to": 1292, "label": "Collaborative editor growth" }
+  ],
+  "messages": [
+    { "id": "create-request", "from": "member", "to": "rest", "y": 164, "label": "create root or subdocument" },
+    { "id": "create-count", "from": "rest", "to": "docs", "y": 198, "label": "count net-new blocks" },
+    { "id": "create-count-return", "from": "docs", "to": "rest", "y": 232, "label": "newBlockCount", "variant": "return" },
+    { "id": "create-gate", "from": "rest", "to": "gate", "y": 266, "label": "assertCanCreateBlocks(newBlockCount)", "variant": "emphasis" },
+    { "id": "create-summary", "from": "gate", "to": "summary", "y": 300, "label": "getSummary(workspaceId)" },
+    { "id": "create-summary-read", "from": "summary", "to": "docs", "y": 334, "label": "count blocks + seats" },
+    { "id": "create-summary-values", "from": "docs", "to": "summary", "y": 368, "label": "blockCount + seatCount", "variant": "return" },
+    { "id": "create-entitlement", "from": "summary", "to": "gate", "y": 402, "label": "plan + blockLimit + blockCount", "variant": "return" },
+    { "id": "create-allow", "from": "gate", "to": "rest", "y": 436, "label": "allow: limit null or within limit", "variant": "return" },
+    { "id": "create-persist", "from": "rest", "to": "docs", "y": 470, "label": "persist created document(s)" },
+    { "id": "create-success", "from": "rest", "to": "member", "y": 504, "label": "201 DocumentSummary", "variant": "return" },
+    { "id": "create-deny", "from": "gate", "to": "rest", "y": 538, "label": "403 workspace_block_limit_reached", "variant": "security" },
+    { "id": "create-denied-response", "from": "rest", "to": "member", "y": 572, "label": "403 envelope; nothing persisted", "variant": "security" },
+
+    { "id": "replace-request", "from": "member", "to": "rest", "y": 606, "label": "PATCH content replacement" },
+    { "id": "replace-load", "from": "rest", "to": "docs", "y": 640, "label": "load + count previous blocks" },
+    { "id": "replace-previous", "from": "docs", "to": "rest", "y": 674, "label": "previousBlockCount", "variant": "return" },
+    { "id": "replace-gate", "from": "rest", "to": "gate", "y": 708, "label": "assertCanCreateBlocks(max(0, next − prev))" },
+    { "id": "replace-summary", "from": "gate", "to": "summary", "y": 742, "label": "getSummary(workspaceId)" },
+    { "id": "replace-entitlement", "from": "summary", "to": "gate", "y": 776, "label": "blockLimit + blockCount", "variant": "return" },
+    { "id": "replace-allow", "from": "gate", "to": "rest", "y": 810, "label": "allow when net-new ≤ limit", "variant": "return" },
+    { "id": "replace-save", "from": "rest", "to": "docs", "y": 844, "label": "save replaced content_json" },
+    { "id": "replace-success", "from": "rest", "to": "member", "y": 878, "label": "200 DocumentDetail", "variant": "return" },
+    { "id": "replace-deny", "from": "gate", "to": "rest", "y": 912, "label": "403 workspace_block_limit_reached", "variant": "security" },
+
+    { "id": "collab-update", "from": "member", "to": "collab", "y": 946, "label": "send Yjs update via socket" },
+    { "id": "collab-project", "from": "collab", "to": "ydoc", "y": 980, "label": "apply to candidate + project" },
+    { "id": "collab-counts", "from": "ydoc", "to": "collab", "y": 1014, "label": "prev vs next block counts", "variant": "return" },
+    { "id": "collab-gate", "from": "collab", "to": "gate", "y": 1048, "label": "assertCanCreateBlocks(max(0, next − prev))" },
+    { "id": "collab-summary", "from": "gate", "to": "summary", "y": 1082, "label": "getSummary(workspaceId)" },
+    { "id": "collab-entitlement", "from": "summary", "to": "gate", "y": 1116, "label": "blockLimit + blockCount", "variant": "return" },
+    { "id": "collab-allow", "from": "gate", "to": "collab", "y": 1150, "label": "allow: delta = 0 or within limit", "variant": "return" },
+    { "id": "collab-append", "from": "collab", "to": "ydoc", "y": 1184, "label": "append update + save projection" },
+    { "id": "collab-ack", "from": "collab", "to": "member", "y": 1218, "label": "acknowledge update", "variant": "return" },
+    { "id": "collab-deny", "from": "gate", "to": "collab", "y": 1252, "label": "WorkspaceBlockLimitReachedError", "variant": "security" },
+    { "id": "collab-denied", "from": "collab", "to": "member", "y": 1286, "label": "workspace_block_limit_reached", "variant": "security" }
+  ],
+  "activations": [
+    { "participant": "rest", "from": 158, "to": 578, "type": "backend" },
+    { "participant": "rest", "from": 600, "to": 918, "type": "backend" },
+    { "participant": "docs", "from": 192, "to": 238, "type": "database" },
+    { "participant": "docs", "from": 328, "to": 374, "type": "database" },
+    { "participant": "docs", "from": 464, "to": 476, "type": "database" },
+    { "participant": "docs", "from": 634, "to": 680, "type": "database" },
+    { "participant": "docs", "from": 838, "to": 850, "type": "database" },
+    { "participant": "gate", "from": 260, "to": 442, "type": "backend" },
+    { "participant": "gate", "from": 532, "to": 544, "type": "backend" },
+    { "participant": "gate", "from": 702, "to": 816, "type": "backend" },
+    { "participant": "gate", "from": 906, "to": 918, "type": "backend" },
+    { "participant": "gate", "from": 1042, "to": 1154, "type": "backend" },
+    { "participant": "gate", "from": 1246, "to": 1258, "type": "backend" },
+    { "participant": "summary", "from": 294, "to": 406, "type": "backend" },
+    { "participant": "summary", "from": 736, "to": 780, "type": "backend" },
+    { "participant": "summary", "from": 1076, "to": 1120, "type": "backend" },
+    { "participant": "collab", "from": 940, "to": 1222, "type": "backend" },
+    { "participant": "collab", "from": 1246, "to": 1290, "type": "backend" },
+    { "participant": "ydoc", "from": 974, "to": 1020, "type": "backend" },
+    { "participant": "ydoc", "from": 1178, "to": 1190, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Net-New Growth Only",
+      "items": [
+        "Gate compares blockCount + newBlockCount against blockLimit; newBlockCount ≤ 0 returns before summary lookup",
+        "Growth is max(0, next − previous), so edits, reorders, and removals of existing blocks are never denied",
+        "Over-limit workspaces remain readable and keep editing existing text"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "All Four Entry Points",
+      "items": [
+        "Root document creation counts normalized content blocks",
+        "Subdocument creation counts the parent insertion delta plus child document blocks",
+        "REST content replacement counts net-new blocks and is rejected when collaborative state exists",
+        "Collaborative updates project a candidate Y.Doc, count net-new blocks, and append only after the gate allows"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Denial And Rollback",
+      "items": [
+        "Denial is 403 workspace_block_limit_reached with plan, block_count, block_limit, and upgrade_available",
+        "Collaborative clients can optimistically apply local edits but revert block growth on the collaboration error",
+        "The server remains the authoritative block-growth check"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Sidebar Document Organization",
+    "output": "sidebar-document-organization.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [40, 40],
+    "cols": 4,
+    "gapX": 36,
+    "gapY": 56,
+    "cellW": 200,
+    "cellH": 78
+  },
+  "components": [
+    {
+      "id": "search_entry",
+      "type": "frontend",
+      "label": "Search Entry",
+      "sublabel": "⌘K command dialog",
+      "tag": "sidebar top",
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": "trash_entry",
+      "type": "frontend",
+      "label": "Trash Entry",
+      "sublabel": "popover search + list",
+      "tag": "sidebar top",
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": "favorites_group",
+      "type": "frontend",
+      "label": "Favorites Group",
+      "sublabel": "hidden when empty",
+      "tag": "action mode by can_edit",
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": "private_group",
+      "type": "frontend",
+      "label": "Private Group",
+      "sublabel": "root create + private tree",
+      "tag": "full actions",
+      "row": 0,
+      "col": 3
+    },
+    {
+      "id": "teamspaces_group",
+      "type": "frontend",
+      "label": "Teamspaces Group",
+      "sublabel": "teamspace sections",
+      "tag": "owner/admin create UI",
+      "row": 1,
+      "col": 0
+    },
+    {
+      "id": "shared_group",
+      "type": "frontend",
+      "label": "Shared Group",
+      "sublabel": "only when items exist",
+      "tag": "non-owned readOnly",
+      "row": 1,
+      "col": 1
+    },
+    {
+      "id": "tree_list",
+      "type": "frontend",
+      "label": "DocumentTreeList",
+      "sublabel": "tree scope + paging",
+      "tag": "shared tree boundary",
+      "row": 1,
+      "col": 2
+    },
+    {
+      "id": "tree_actions",
+      "type": "frontend",
+      "label": "Tree Node Actions",
+      "sublabel": "duplicate, favorite, link",
+      "tag": "full vs readOnly",
+      "row": 1,
+      "col": 3
+    },
+    {
+      "id": "listing_api",
+      "type": "backend",
+      "label": "Listing API",
+      "sublabel": "documents + children",
+      "tag": "private, shared, teamspaces",
+      "row": 2,
+      "col": 0
+    },
+    {
+      "id": "create_api",
+      "type": "backend",
+      "label": "Create API",
+      "sublabel": "POST /documents",
+      "tag": "membership + block gate",
+      "row": 2,
+      "col": 1
+    },
+    {
+      "id": "command_api",
+      "type": "backend",
+      "label": "Subdoc Commands",
+      "sublabel": "create / archive subdoc",
+      "tag": "transactional",
+      "row": 2,
+      "col": 2
+    },
+    {
+      "id": "lifecycle_api",
+      "type": "backend",
+      "label": "Lifecycle API",
+      "sublabel": "archive, restore, delete",
+      "tag": "version locked",
+      "row": 2,
+      "col": 3
+    },
+    {
+      "id": "archived_api",
+      "type": "backend",
+      "label": "Archived API",
+      "sublabel": "GET .../archived",
+      "tag": "top-level archived only",
+      "row": 3,
+      "col": 0
+    },
+    {
+      "id": "favorites_search_api",
+      "type": "backend",
+      "label": "Favorites/Search",
+      "sublabel": "favorites + search",
+      "tag": "read models",
+      "row": 3,
+      "col": 1
+    },
+    {
+      "id": "access_policy",
+      "type": "security",
+      "label": "Access Resolver",
+      "sublabel": "canView / canEdit",
+      "tag": "single access source",
+      "row": 3,
+      "col": 2
+    },
+    {
+      "id": "publish_repo",
+      "type": "database",
+      "label": "Publish Repository",
+      "sublabel": "unpublish archived subtree",
+      "tag": "published rows removed",
+      "row": 3,
+      "col": 3
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Workspace Sidebar",
+      "wraps": [
+        "search_entry",
+        "trash_entry",
+        "favorites_group",
+        "private_group",
+        "teamspaces_group",
+        "shared_group",
+        "tree_list",
+        "tree_actions"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Document APIs",
+      "wraps": [
+        "listing_api",
+        "create_api",
+        "command_api",
+        "lifecycle_api",
+        "archived_api",
+        "favorites_search_api",
+        "access_policy",
+        "publish_repo"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "search-to-search-api",
+      "from": "search_entry",
+      "to": "favorites_search_api",
+      "label": "search documents",
+      "variant": "emphasis"
+    },
+    {
+      "id": "trash-to-archived-api",
+      "from": "trash_entry",
+      "to": "archived_api",
+      "label": "list archived",
+      "variant": "emphasis"
+    },
+    {
+      "id": "trash-to-lifecycle-api",
+      "from": "trash_entry",
+      "to": "lifecycle_api",
+      "label": "restore / permanent delete",
+      "variant": "security"
+    },
+    {
+      "id": "favorites-to-search-api",
+      "from": "favorites_group",
+      "to": "favorites_search_api",
+      "label": "favorites query"
+    },
+    {
+      "id": "favorites-to-tree",
+      "from": "favorites_group",
+      "to": "tree_list",
+      "label": "favorites scope",
+      "variant": "dashed"
+    },
+    {
+      "id": "private-to-tree",
+      "from": "private_group",
+      "to": "tree_list",
+      "label": "private scope"
+    },
+    {
+      "id": "private-to-create-api",
+      "from": "private_group",
+      "to": "create_api",
+      "label": "create root document",
+      "variant": "emphasis"
+    },
+    {
+      "id": "teamspaces-to-tree",
+      "from": "teamspaces_group",
+      "to": "tree_list",
+      "label": "teamspace scope"
+    },
+    {
+      "id": "teamspaces-to-create-api",
+      "from": "teamspaces_group",
+      "to": "create_api",
+      "label": "create teamspace root",
+      "variant": "dashed"
+    },
+    {
+      "id": "shared-to-tree",
+      "from": "shared_group",
+      "to": "tree_list",
+      "label": "shared scope"
+    },
+    {
+      "id": "tree-to-listing-api",
+      "from": "tree_list",
+      "to": "listing_api",
+      "label": "list roots + children",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tree-to-actions",
+      "from": "tree_list",
+      "to": "tree_actions",
+      "label": "node actions"
+    },
+    {
+      "id": "actions-to-command-api",
+      "from": "tree_actions",
+      "to": "command_api",
+      "label": "create-subdoc / archive-subdoc",
+      "variant": "emphasis"
+    },
+    {
+      "id": "actions-to-lifecycle-api",
+      "from": "tree_actions",
+      "to": "lifecycle_api",
+      "label": "duplicate / archive",
+      "variant": "emphasis"
+    },
+    {
+      "id": "listing-to-access",
+      "from": "listing_api",
+      "to": "access_policy",
+      "label": "filter canView",
+      "variant": "security"
+    },
+    {
+      "id": "lifecycle-to-access",
+      "from": "lifecycle_api",
+      "to": "access_policy",
+      "label": "check canEdit",
+      "variant": "security"
+    },
+    {
+      "id": "lifecycle-to-publish",
+      "from": "lifecycle_api",
+      "to": "publish_repo",
+      "label": "unpublish on archive",
+      "variant": "security"
+    },
+    {
+      "id": "command-to-publish",
+      "from": "command_api",
+      "to": "publish_repo",
+      "label": "unpublish archived subdoc",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Sidebar Entry Points",
+      "items": [
+        "Search opens a command dialog backed by the workspace search query",
+        "Trash opens a popover listing top-level archived documents with search, restore, and permanent delete",
+        "Search and Trash sit above the document groups in the sidebar"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Document Groups",
+      "items": [
+        "Favorites renders favorited documents and hides when empty",
+        "Private exposes root document creation and the private tree with full actions",
+        "Teamspaces renders teamspace sections; the add-document control appears only for workspace owners and admins",
+        "Shared appears only when shared items exist and marks non-owned documents read-only"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Tree And Action Boundary",
+      "items": [
+        "DocumentTreeList is shared across favorites, private, teamspace, and shared scopes",
+        "DocumentTreeNodeActions exposes duplicate, favorite, copy link, create-subdoc, and archive in full mode",
+        "Read-only mode keeps copy link and favorite only",
+        "Sidebar views do not duplicate access rules; the access resolver filters visibility and capabilities"
+      ]
+    }
+  ]
+}

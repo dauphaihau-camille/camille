@@ -1,0 +1,211 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Subscription Lifecycle",
+    "output": "subscription-lifecycle.html",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "state", "label": "Plan State" },
+    { "id": "webhook", "label": "Verified Webhook" },
+    { "id": "actions", "label": "Checkout + Owner" },
+    { "id": "exception", "label": "Payment Exception", "variant": "exception" }
+  ],
+  "mainPath": ["free", "plus_active", "canceling", "downgraded"],
+  "nodes": [
+    {
+      "id": "free",
+      "lane": "state",
+      "col": 0,
+      "type": "backend",
+      "label": "Free Plan",
+      "sublabel": "lazy default record"
+    },
+    {
+      "id": "plus_active",
+      "lane": "state",
+      "col": 1,
+      "type": "backend",
+      "label": "Plus Active",
+      "sublabel": "unlimited blocks"
+    },
+    {
+      "id": "canceling",
+      "lane": "state",
+      "col": 2,
+      "type": "backend",
+      "label": "Canceling",
+      "sublabel": "cancel at period end"
+    },
+    {
+      "id": "downgraded",
+      "lane": "state",
+      "col": 3,
+      "type": "backend",
+      "label": "Free At Period End",
+      "sublabel": "keeps existing content"
+    },
+    {
+      "id": "evt_active",
+      "lane": "webhook",
+      "col": 1,
+      "type": "external",
+      "label": "Active Event",
+      "sublabel": "active maps to plus"
+    },
+    {
+      "id": "evt_canceling",
+      "lane": "webhook",
+      "col": 2,
+      "type": "external",
+      "label": "Cancel Scheduled",
+      "sublabel": "cancel_at_period_end"
+    },
+    {
+      "id": "evt_free",
+      "lane": "webhook",
+      "col": 3,
+      "type": "external",
+      "label": "Ended Event",
+      "sublabel": "ended maps to free"
+    },
+    {
+      "id": "checkout",
+      "lane": "actions",
+      "col": 0,
+      "type": "frontend",
+      "label": "Starts Checkout",
+      "sublabel": "owner or admin"
+    },
+    {
+      "id": "provider",
+      "lane": "actions",
+      "col": 1,
+      "type": "external",
+      "label": "Hosted Checkout",
+      "sublabel": "browser redirect"
+    },
+    {
+      "id": "return_url",
+      "lane": "actions",
+      "col": 2,
+      "type": "security",
+      "label": "Return URL",
+      "sublabel": "not payment proof"
+    },
+    {
+      "id": "cancel_click",
+      "lane": "actions",
+      "col": 3,
+      "type": "frontend",
+      "label": "Owner Cancels Plus",
+      "sublabel": "POST /subscription/cancel"
+    },
+    {
+      "id": "past_due",
+      "lane": "exception",
+      "col": 1,
+      "type": "backend",
+      "label": "Past Due",
+      "sublabel": "Plus still applies"
+    }
+  ],
+  "edges": [
+    {
+      "id": "active-persists",
+      "from": "evt_active",
+      "to": "plus_active",
+      "label": "persist active"
+    },
+    {
+      "id": "canceling-persists",
+      "from": "evt_canceling",
+      "to": "canceling",
+      "label": "persist canceling"
+    },
+    {
+      "id": "free-persists",
+      "from": "evt_free",
+      "to": "downgraded",
+      "label": "persist free"
+    },
+    {
+      "id": "free-to-plus",
+      "from": "free",
+      "to": "plus_active",
+      "label": "verified webhook activates Plus",
+      "role": "main"
+    },
+    {
+      "id": "plus-to-canceling",
+      "from": "plus_active",
+      "to": "canceling",
+      "label": "owner schedules period-end cancel",
+      "role": "main"
+    },
+    {
+      "id": "canceling-to-free",
+      "from": "canceling",
+      "to": "downgraded",
+      "label": "period ends → verified free event",
+      "role": "main"
+    },
+    {
+      "id": "cancel-action",
+      "from": "cancel_click",
+      "to": "canceling",
+      "label": "provider cancel_at_period_end + local canceling"
+    },
+    {
+      "id": "plus-to-past-due",
+      "from": "plus_active",
+      "to": "past_due",
+      "label": "payment fails (verified webhook)",
+      "role": "branch"
+    },
+    {
+      "id": "checkout-to-provider",
+      "from": "checkout",
+      "to": "provider",
+      "label": "redirect to hosted checkout",
+      "role": "branch"
+    },
+    {
+      "id": "provider-to-return",
+      "from": "provider",
+      "to": "return_url",
+      "label": "success_url return",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Webhook Is The State Source",
+      "items": [
+        "Stripe subscription events are verified before any subscription write",
+        "Plan comes from mapped status: free status sets plan free; active, past_due, and canceling keep plan plus",
+        "Persistence stores status, period bounds, cancel_at_period_end, and provider identifiers"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Status Mapping Order",
+      "items": [
+        "cancel_at_period_end maps to canceling before provider status is inspected",
+        "active and trialing map to active; past_due, unpaid, and incomplete map to past_due",
+        "Other provider statuses map to free; any mapping or signature failure returns 400 BILLING_WEBHOOK_VERIFICATION"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Period End And Non-Proof",
+      "items": [
+        "Owner cancellation schedules provider cancel_at_period_end and records local canceling while Plus entitlements still apply",
+        "A checkout success redirect only reloads the browser and does not change the plan",
+        "At period end the verified free event returns the workspace to Free; existing blocks are kept and may exceed 1,000"
+      ]
+    }
+  ]
+}

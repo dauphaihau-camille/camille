@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Workspace Sign-In, Resume, And Creation",
+    "subtitle": "Sign-in resume, slug validation, owner membership, default Home document, audit, and workspace route",
+    "output": "workspace-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    {
+      "id": "member",
+      "type": "external",
+      "label": "Member",
+      "sublabel": "browser"
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Auth + Entry",
+      "sublabel": "/workspace"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Workspace API",
+      "sublabel": "REST API"
+    },
+    {
+      "id": "prov",
+      "type": "backend",
+      "label": "Provision",
+      "sublabel": "workspace setup"
+    },
+    {
+      "id": "docs",
+      "type": "backend",
+      "label": "Home Doc",
+      "sublabel": "default document"
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "tables"
+    },
+    {
+      "id": "audit",
+      "type": "backend",
+      "label": "AuditService",
+      "sublabel": "audit events"
+    },
+    {
+      "id": "route",
+      "type": "frontend",
+      "label": "Doc Route",
+      "sublabel": "/w/:slug"
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 330,
+      "label": "Sign in + resume workspace"
+    },
+    {
+      "from": 340,
+      "to": 468,
+      "label": "Create workspace + slug validation"
+    },
+    {
+      "from": 480,
+      "to": 860,
+      "label": "Provision defaults + open route"
+    }
+  ],
+  "messages": [
+    {
+      "id": "sign-in",
+      "from": "member",
+      "to": "web",
+      "y": 180,
+      "label": "sign in",
+      "variant": "emphasis"
+    },
+    {
+      "id": "last-active",
+      "from": "web",
+      "to": "api",
+      "y": 214,
+      "label": "GET /v1/me/workspaces/last-active"
+    },
+    {
+      "id": "read-preference",
+      "from": "api",
+      "to": "db",
+      "y": 248,
+      "label": "read last-active preference + memberships"
+    },
+    {
+      "id": "preference-return",
+      "from": "db",
+      "to": "api",
+      "y": 282,
+      "label": "workspace or none",
+      "variant": "return"
+    },
+    {
+      "id": "resume-target",
+      "from": "api",
+      "to": "web",
+      "y": 316,
+      "label": "resume /w/:slug, else first workspace or /workspace",
+      "variant": "return"
+    },
+    {
+      "id": "create-workspace",
+      "from": "web",
+      "to": "api",
+      "y": 354,
+      "label": "POST /v1/workspaces {name, slug?, description?}",
+      "variant": "emphasis"
+    },
+    {
+      "id": "slug-check",
+      "from": "api",
+      "to": "db",
+      "y": 388,
+      "label": "findBySlug(explicit or slugified name)"
+    },
+    {
+      "id": "slug-outcome",
+      "from": "db",
+      "to": "api",
+      "y": 422,
+      "label": "duplicate → 409 WORKSPACE_SLUG_IN_USE; else ok",
+      "variant": "return"
+    },
+    {
+      "id": "provision-workspace",
+      "from": "api",
+      "to": "prov",
+      "y": 456,
+      "label": "createWorkspaceWithDefaults(owner)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "insert-workspace",
+      "from": "prov",
+      "to": "db",
+      "y": 494,
+      "label": "insert workspace + owner membership"
+    },
+    {
+      "id": "provision-home",
+      "from": "prov",
+      "to": "docs",
+      "y": 528,
+      "label": "provisionDefaultDocument(workspaceId, ownerUserId)"
+    },
+    {
+      "id": "insert-home",
+      "from": "docs",
+      "to": "db",
+      "y": 562,
+      "label": "insert Home document with one paragraph"
+    },
+    {
+      "id": "audit-document",
+      "from": "docs",
+      "to": "audit",
+      "y": 596,
+      "label": "document.created (workspace-bootstrap)"
+    },
+    {
+      "id": "audit-workspace",
+      "from": "prov",
+      "to": "audit",
+      "y": 630,
+      "label": "workspace.created"
+    },
+    {
+      "id": "provision-return",
+      "from": "prov",
+      "to": "api",
+      "y": 664,
+      "label": "WorkspaceSummary currentUserRole = owner",
+      "variant": "return"
+    },
+    {
+      "id": "created-response",
+      "from": "api",
+      "to": "web",
+      "y": 702,
+      "label": "201 created workspace",
+      "variant": "return"
+    },
+    {
+      "id": "navigate-workspace",
+      "from": "web",
+      "to": "route",
+      "y": 738,
+      "label": "navigate /w/:slug",
+      "variant": "emphasis"
+    },
+    {
+      "id": "resolve-default-document",
+      "from": "route",
+      "to": "api",
+      "y": 772,
+      "label": "resolve workspace default document"
+    },
+    {
+      "id": "default-document-return",
+      "from": "api",
+      "to": "route",
+      "y": 806,
+      "label": "default document public_id + title",
+      "variant": "return"
+    },
+    {
+      "id": "open-document",
+      "from": "route",
+      "to": "member",
+      "y": 840,
+      "label": "redirect /w/:slug/:title-:id",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "member",
+      "from": 174,
+      "to": 186,
+      "type": "external"
+    },
+    {
+      "participant": "web",
+      "from": 174,
+      "to": 744,
+      "type": "frontend"
+    },
+    {
+      "participant": "api",
+      "from": 208,
+      "to": 322,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 348,
+      "to": 708,
+      "type": "backend"
+    },
+    {
+      "participant": "api",
+      "from": 766,
+      "to": 812,
+      "type": "backend"
+    },
+    {
+      "participant": "db",
+      "from": 242,
+      "to": 288,
+      "type": "database"
+    },
+    {
+      "participant": "db",
+      "from": 382,
+      "to": 428,
+      "type": "database"
+    },
+    {
+      "participant": "db",
+      "from": 488,
+      "to": 568,
+      "type": "database"
+    },
+    {
+      "participant": "prov",
+      "from": 450,
+      "to": 670,
+      "type": "backend"
+    },
+    {
+      "participant": "docs",
+      "from": 522,
+      "to": 602,
+      "type": "backend"
+    },
+    {
+      "participant": "audit",
+      "from": 590,
+      "to": 636,
+      "type": "backend"
+    },
+    {
+      "participant": "route",
+      "from": 732,
+      "to": 846,
+      "type": "frontend"
+    },
+    {
+      "participant": "member",
+      "from": 834,
+      "to": 846,
+      "type": "external"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Resume And Entry",
+      "items": [
+        "Post-auth redirect settles on a safe target, defaulting to /workspace",
+        "When the target is /workspace, the client asks GET /v1/me/workspaces/last-active",
+        "A last-active workspace wins; otherwise the first workspace is used, otherwise /workspace shows the create-first-workspace form",
+        "The server entry resolver then opens the workspace's recent or default document"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Creation And Provisioning",
+      "items": [
+        "Explicit slugs are 3-32 characters, match ^(?!-+$)[a-z0-9-]+$, reject reserved slugs, and must be unique",
+        "Omitted slugs are derived from the workspace name with -2, -3, and later suffixes for collisions",
+        "createWorkspaceWithDefaults inserts the workspace and the caller's owner membership row",
+        "Provisioning creates the Home document with one paragraph, 'Welcome to your workspace.', then records workspace.created and document.created audit events"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Creation Failures",
+      "items": [
+        "Invalid or short slugs return 400 WORKSPACE_SLUG_INVALID or WORKSPACE_SLUG_LENGTH before provisioning",
+        "Reserved or already-used slugs return 409 WORKSPACE_SLUG_RESERVED or WORKSPACE_SLUG_IN_USE before provisioning",
+        "Renaming a workspace later does not regenerate its existing slug"
+      ]
+    }
+  ]
+}

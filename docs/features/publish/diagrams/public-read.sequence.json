@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Public Document Read",
+    "subtitle": "Anonymous visitor → marketing /share/{id} → published API → current content, breadcrumb, subdoc targets",
+    "output": "public-read.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "visitor", "type": "external", "label": "Visitor", "sublabel": "anonymous" },
+    { "id": "marketing", "type": "frontend", "label": "Share Page", "sublabel": "/share/{id}" },
+    { "id": "server", "type": "backend", "label": "Server Fetch", "sublabel": "SSR loader" },
+    { "id": "api", "type": "backend", "label": "Publish API", "sublabel": "GET /published" },
+    { "id": "usecase", "type": "backend", "label": "Public Read", "sublabel": "archive guard" },
+    { "id": "repo", "type": "backend", "label": "Repository", "sublabel": "public summary" },
+    { "id": "db", "type": "database", "label": "Database", "sublabel": "current content" },
+    { "id": "page", "type": "frontend", "label": "Read Editor", "sublabel": "blocknote view" }
+  ],
+  "segments": [
+    { "from": 156, "to": 236, "label": "Anonymous page request" },
+    { "from": 240, "to": 590, "label": "Published row lookup + unavailable guards" },
+    { "from": 594, "to": 898, "label": "Resolve current content, breadcrumb, subdoc targets" },
+    { "from": 902, "to": 1112, "label": "Return + render read-only page" }
+  ],
+  "messages": [
+    {
+      "id": "visitor-share-page",
+      "from": "visitor",
+      "to": "marketing",
+      "y": 170,
+      "label": "GET /share/{publishedDocumentId}",
+      "variant": "emphasis"
+    },
+    {
+      "id": "server-fetch",
+      "from": "marketing",
+      "to": "server",
+      "y": 214,
+      "label": "getPublicDocumentServer(id)"
+    },
+    {
+      "id": "public-read-api",
+      "from": "server",
+      "to": "api",
+      "y": 258,
+      "label": "GET /v1/published/{id}"
+    },
+    {
+      "id": "execute-public-read",
+      "from": "api",
+      "to": "usecase",
+      "y": 302,
+      "label": "execute(publishedDocumentId)"
+    },
+    {
+      "id": "find-published-row",
+      "from": "usecase",
+      "to": "repo",
+      "y": 346,
+      "label": "findPublishedDocumentById(id)"
+    },
+    {
+      "id": "query-published-row",
+      "from": "repo",
+      "to": "db",
+      "y": 390,
+      "label": "select published_documents by id"
+    },
+    {
+      "id": "row-or-null",
+      "from": "db",
+      "to": "repo",
+      "y": 434,
+      "label": "record + document",
+      "variant": "return"
+    },
+    {
+      "id": "published-record",
+      "from": "repo",
+      "to": "usecase",
+      "y": 478,
+      "label": "record or null",
+      "variant": "return"
+    },
+    {
+      "id": "missing-row-404",
+      "from": "usecase",
+      "to": "api",
+      "y": 522,
+      "label": "throw PublishedDocumentNotFoundError (404)",
+      "variant": "security"
+    },
+    {
+      "id": "archived-row-403",
+      "from": "usecase",
+      "to": "api",
+      "y": 566,
+      "label": "throw ArchivedDocumentPublicAccessDeniedError (403)",
+      "variant": "security"
+    },
+    {
+      "id": "build-summary",
+      "from": "usecase",
+      "to": "repo",
+      "y": 610,
+      "label": "buildPublicDocumentSummary(id)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "read-current-content",
+      "from": "repo",
+      "to": "db",
+      "y": 654,
+      "label": "load current title, content_json, updated_at"
+    },
+    {
+      "id": "load-breadcrumb",
+      "from": "repo",
+      "to": "db",
+      "y": 698,
+      "label": "findPublicBreadcrumb(document.id)"
+    },
+    {
+      "id": "breadcrumb-rows",
+      "from": "db",
+      "to": "repo",
+      "y": 742,
+      "label": "ancestor published rows",
+      "variant": "return"
+    },
+    {
+      "id": "resolve-subdocs",
+      "from": "repo",
+      "to": "db",
+      "y": 786,
+      "label": "resolve referenced subdoc rows"
+    },
+    {
+      "id": "subdoc-targets",
+      "from": "db",
+      "to": "repo",
+      "y": 830,
+      "label": "published target ids",
+      "variant": "return"
+    },
+    {
+      "id": "summary-returned",
+      "from": "repo",
+      "to": "usecase",
+      "y": 874,
+      "label": "PublicDocumentSummary",
+      "variant": "return"
+    },
+    {
+      "id": "summary-to-api",
+      "from": "usecase",
+      "to": "api",
+      "y": 918,
+      "label": "summary",
+      "variant": "return"
+    },
+    {
+      "id": "public-response",
+      "from": "api",
+      "to": "server",
+      "y": 962,
+      "label": "200 JSON + Cache-Control: no-store",
+      "variant": "return"
+    },
+    {
+      "id": "parsed-document",
+      "from": "server",
+      "to": "marketing",
+      "y": 1006,
+      "label": "parse PublicDocument",
+      "variant": "return"
+    },
+    {
+      "id": "render-page",
+      "from": "marketing",
+      "to": "page",
+      "y": 1050,
+      "label": "read-only editor + breadcrumb",
+      "variant": "emphasis"
+    },
+    {
+      "id": "visitor-outcome",
+      "from": "page",
+      "to": "visitor",
+      "y": 1094,
+      "label": "public page or not-found state",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    { "participant": "marketing", "from": 164, "to": 260, "type": "frontend" },
+    { "participant": "marketing", "from": 1000, "to": 1056, "type": "frontend" },
+    { "participant": "server", "from": 208, "to": 260, "type": "backend" },
+    { "participant": "server", "from": 1000, "to": 1012, "type": "backend" },
+    { "participant": "api", "from": 252, "to": 968, "type": "backend" },
+    { "participant": "usecase", "from": 296, "to": 928, "type": "backend" },
+    { "participant": "repo", "from": 340, "to": 888, "type": "backend" },
+    { "participant": "db", "from": 384, "to": 846, "type": "database" },
+    { "participant": "page", "from": 1044, "to": 1100, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Unavailable Is Not Found",
+      "items": [
+        "Missing published row returns 404 PublishedDocumentNotFoundError",
+        "Published row linked to an archived document returns 403 ArchivedDocumentPublicAccessDeniedError",
+        "The marketing share page maps both 403 and 404 public read errors to its not-found state"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Current Content, No Cache",
+      "items": [
+        "Public reads resolve the document's current content_json, title, and updated_at, not a snapshot",
+        "Every publish endpoint and GET /v1/published/:id sends Cache-Control: no-store"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Public Navigation + Subdoc Targets",
+      "items": [
+        "Breadcrumb walks ancestors root to current and keeps only documents that have published rows",
+        "Each breadcrumb item exposes id, title, published_document_id, and public_path",
+        "subdoc blocks receive props.publishedDocumentId when the target is published, or '' when it is not",
+        "The marketing editor renders editable=false and resolves no private workspace routes"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Auth Main Flow",
+    "output": "auth-main-flow.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "visitor", "type": "external", "label": "Visitor", "sublabel": "browser" },
+    { "id": "web", "type": "frontend", "label": "Web Auth", "sublabel": "/login · /signup" },
+    { "id": "provider", "type": "external", "label": "OAuth Provider", "sublabel": "Google or GitHub" },
+    { "id": "api", "type": "backend", "label": "Auth API", "sublabel": "/v1/auth" },
+    { "id": "sessions", "type": "database", "label": "Sessions", "sublabel": "refresh hash" },
+    { "id": "cookies", "type": "database", "label": "Auth Cookies", "sublabel": "HttpOnly · Lax" },
+    { "id": "resolver", "type": "frontend", "label": "Safe Redirect", "sublabel": "safe target" },
+    { "id": "app", "type": "frontend", "label": "Protected App", "sublabel": "app routes" }
+  ],
+  "segments": [
+    { "from": 146, "to": 310, "label": "Entry · web or OAuth" },
+    { "from": 318, "to": 512, "label": "Auth methods converge on a session" },
+    { "from": 524, "to": 776, "label": "Safe redirect + protected request" }
+  ],
+  "messages": [
+    { "id": "open-auth", "from": "visitor", "to": "web", "y": 164, "label": "open /login or /signup", "variant": "emphasis" },
+    { "id": "entry-options", "from": "web", "to": "visitor", "y": 198, "label": "email code · password · OAuth entry", "variant": "return" },
+    { "id": "choose-oauth", "from": "visitor", "to": "web", "y": 232, "label": "choose Google or GitHub" },
+    { "id": "provider-redirect", "from": "web", "to": "provider", "y": 266, "label": "redirect /v1/auth/oauth/{provider}", "variant": "dashed" },
+    { "id": "oauth-callback", "from": "provider", "to": "api", "y": 300, "label": "callback · verified email identity", "variant": "emphasis" },
+    { "id": "submit-credential", "from": "visitor", "to": "web", "y": 334, "label": "submit code, password, or signup", "variant": "emphasis" },
+    { "id": "auth-request", "from": "web", "to": "api", "y": 368, "label": "POST /v1/auth/{method}", "variant": "emphasis" },
+    { "id": "session-write", "from": "api", "to": "sessions", "y": 412, "label": "create session + store refresh-token hash" },
+    { "id": "session-id", "from": "sessions", "to": "api", "y": 442, "label": "session id", "variant": "return" },
+    { "id": "set-cookies", "from": "api", "to": "cookies", "y": 472, "label": "Set-Cookie accessToken + refreshToken", "variant": "security" },
+    { "id": "auth-response", "from": "api", "to": "web", "y": 502, "label": "200/201 auth payload + user", "variant": "return" },
+    { "id": "resolve-redirect", "from": "web", "to": "resolver", "y": 536, "label": "resolve Post-Login Redirect" },
+    { "id": "safe-target", "from": "resolver", "to": "web", "y": 570, "label": "app-relative target or /workspace", "variant": "return" },
+    { "id": "navigate", "from": "web", "to": "app", "y": 604, "label": "navigate to safe target", "variant": "emphasis" },
+    { "id": "protected-request", "from": "app", "to": "api", "y": 638, "label": "GET /v1/auth/me with cookie or bearer" },
+    { "id": "guard-check", "from": "api", "to": "sessions", "y": 672, "label": "load unrevoked, unexpired session" },
+    { "id": "guard-result", "from": "sessions", "to": "api", "y": 702, "label": "session + active user", "variant": "return" },
+    { "id": "profile", "from": "api", "to": "app", "y": 734, "label": "user + roles + permissions", "variant": "return" },
+    { "id": "render", "from": "app", "to": "visitor", "y": 766, "label": "protected workspace rendered", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 156, "to": 610, "type": "frontend" },
+    { "participant": "provider", "from": 260, "to": 308, "type": "external" },
+    { "participant": "api", "from": 294, "to": 510, "type": "backend" },
+    { "participant": "sessions", "from": 406, "to": 446, "type": "database" },
+    { "participant": "cookies", "from": 466, "to": 476, "type": "database" },
+    { "participant": "resolver", "from": 530, "to": 574, "type": "frontend" },
+    { "participant": "app", "from": 598, "to": 770, "type": "frontend" },
+    { "participant": "api", "from": 632, "to": 742, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Auth Methods Converge",
+      "items": [
+        "Email-Code Login, Password Signup and Password Login, Email-Code Signup (API), Google/GitHub OAuth, and passkey login all issue the same cookie session",
+        "IssueSessionUseCase creates or rotates the session, stores a refresh-token hash, issues access and refresh JWTs, and sets HttpOnly cookies",
+        "Auth responses also return both tokens in the body for API clients"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Safe Post-Login Redirect",
+      "items": [
+        "A target is accepted only when it starts with / and not //; OAuth callbacks fall back to /workspace",
+        "The web resolver chooses the safe target, or when it is /workspace resolves the last active workspace, then the first available workspace, then /workspace",
+        "Login, signup, forgot-password, and reset route helpers only carry redirectTo in the query string"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Protected Access",
+      "items": [
+        "Protected API routes accept a bearer token or the access cookie",
+        "JWT validation loads the session and requires an unrevoked, unexpired session belonging to an active user, then exposes roles and permissions",
+        "Protected web route handlers redirect to /login?redirectTo=<current-path> when neither auth cookie is present"
+      ]
+    }
+  ]
+}

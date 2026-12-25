@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Document Lifecycle Main Flow",
+    "output": "document-lifecycle-main-flow.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "member", "type": "external", "label": "Member", "sublabel": "browser session" },
+    { "id": "sidebar", "type": "frontend", "label": "Sidebar", "sublabel": "groups + tree" },
+    { "id": "defaultApi", "type": "backend", "label": "Default API", "sublabel": "documents/default" },
+    { "id": "navApi", "type": "backend", "label": "Listing API", "sublabel": "documents + children" },
+    { "id": "docApi", "type": "backend", "label": "Detail API", "sublabel": "GET /documents/:id" },
+    { "id": "toolbar", "type": "frontend", "label": "Toolbar", "sublabel": "lifecycle actions" },
+    { "id": "lifecycleApi", "type": "backend", "label": "Lifecycle API", "sublabel": "lifecycle actions" }
+  ],
+  "segments": [
+    { "from": 148, "to": 245, "label": "Resolve default document" },
+    { "from": 255, "to": 430, "label": "List roots + children" },
+    { "from": 440, "to": 580, "label": "Open document" },
+    { "from": 590, "to": 790, "label": "Lifecycle toolbar actions" }
+  ],
+  "messages": [
+    { "id": "open-workspace", "from": "member", "to": "sidebar", "y": 160, "label": "open workspace", "variant": "emphasis" },
+    { "id": "request-default", "from": "sidebar", "to": "defaultApi", "y": 195, "label": "GET .../documents/default" },
+    { "id": "default-result", "from": "defaultApi", "to": "sidebar", "y": 230, "label": "documentId or empty", "variant": "return" },
+    { "id": "list-roots", "from": "sidebar", "to": "navApi", "y": 270, "label": "GET .../documents", "variant": "emphasis" },
+    { "id": "roots-return", "from": "navApi", "to": "sidebar", "y": 305, "label": "grouped root pages", "variant": "return" },
+    { "id": "expand-node", "from": "member", "to": "sidebar", "y": 345, "label": "expand document node", "variant": "emphasis" },
+    { "id": "list-children", "from": "sidebar", "to": "navApi", "y": 380, "label": "GET /documents/:id/children" },
+    { "id": "children-return", "from": "navApi", "to": "sidebar", "y": 415, "label": "active viewable children", "variant": "return" },
+    { "id": "open-document", "from": "member", "to": "sidebar", "y": 455, "label": "open document", "variant": "emphasis" },
+    { "id": "get-detail", "from": "sidebar", "to": "docApi", "y": 490, "label": "GET /documents/:id" },
+    { "id": "detail-return", "from": "docApi", "to": "sidebar", "y": 525, "label": "document detail", "variant": "return" },
+    { "id": "archived-view", "from": "docApi", "to": "sidebar", "y": 560, "label": "archived: view mode", "variant": "security" },
+    { "id": "toolbar-action", "from": "member", "to": "toolbar", "y": 600, "label": "duplicate / trash / restore", "variant": "emphasis" },
+    { "id": "duplicate-call", "from": "toolbar", "to": "lifecycleApi", "y": 635, "label": "POST /documents/:id/duplicate" },
+    { "id": "archive-call", "from": "toolbar", "to": "lifecycleApi", "y": 670, "label": "POST /documents/:id/archive" },
+    { "id": "restore-call", "from": "toolbar", "to": "lifecycleApi", "y": 705, "label": "POST /documents/:id/restore" },
+    { "id": "delete-call", "from": "toolbar", "to": "lifecycleApi", "y": 740, "label": "DELETE /documents/:id?version=", "variant": "security" },
+    { "id": "lifecycle-return", "from": "lifecycleApi", "to": "toolbar", "y": 775, "label": "updated summary or archived state", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "sidebar", "from": 154, "to": 238, "type": "frontend" },
+    { "participant": "sidebar", "from": 264, "to": 425, "type": "frontend" },
+    { "participant": "sidebar", "from": 449, "to": 570, "type": "frontend" },
+    { "participant": "defaultApi", "from": 189, "to": 236, "type": "backend" },
+    { "participant": "navApi", "from": 264, "to": 310, "type": "backend" },
+    { "participant": "navApi", "from": 374, "to": 420, "type": "backend" },
+    { "participant": "docApi", "from": 484, "to": 566, "type": "backend" },
+    { "participant": "toolbar", "from": 594, "to": 780, "type": "frontend" },
+    { "participant": "lifecycleApi", "from": 629, "to": 780, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Default Document Fallback Order",
+      "items": [
+        "Supplied recent_document_id wins only when active and viewable",
+        "Then the user's latest recorded visit, then the first private root",
+        "Then the first visible teamspace root; otherwise no document id is returned",
+        "Owners and admins consider any private root; other members only their own"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Listing And Opening",
+      "items": [
+        "Root listing groups private, direct-shared, and teamspace documents with title search and cursor pagination",
+        "Child listing returns only active, viewable children with has_children, has_content, and favorite state",
+        "Opening a document records a visit and returns breadcrumb, access, collaboration, and publish state",
+        "Archived documents open in view mode with presence hidden and publishing blocked until restored"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Lifecycle Actions",
+      "items": [
+        "Toolbar exposes Duplicate, Copy link, Move to Trash, and archived Restore / Permanently delete",
+        "Permanent delete is allowed only for archived documents and asks for confirmation",
+        "Archive, restore, and permanent delete require edit capability and optimistic version checks"
+      ]
+    }
+  ]
+}

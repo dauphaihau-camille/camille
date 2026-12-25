@@ -1,0 +1,156 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Document Trash Lifecycle",
+    "output": "document-trash-lifecycle.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "mainPath": ["active", "archived", "restored"],
+  "states": [
+    {
+      "id": "active",
+      "type": "start",
+      "label": "Active",
+      "sublabel": "live document subtree",
+      "tag": "visible",
+      "step": "01"
+    },
+    {
+      "id": "archived",
+      "type": "active",
+      "label": "Archived Subtree",
+      "sublabel": "root + descendants share archivedAt",
+      "tag": "Trash",
+      "step": "02"
+    },
+    {
+      "id": "restored",
+      "type": "success",
+      "label": "Restored",
+      "sublabel": "archivedAt cleared on subtree",
+      "tag": "active again",
+      "step": "03"
+    },
+    {
+      "id": "cleanup_pending",
+      "type": "waiting",
+      "label": "Cleanup Scheduled",
+      "sublabel": "document.permanently-delete-archived",
+      "tag": "30-day delay"
+    },
+    {
+      "id": "permanently_deleted",
+      "type": "neutral",
+      "label": "Permanently Deleted",
+      "sublabel": "root + descendants removed",
+      "tag": "terminal"
+    },
+    {
+      "id": "cleanup_skipped",
+      "type": "neutral",
+      "label": "Cleanup Skipped",
+      "sublabel": "root missing or archivedAt changed",
+      "tag": "no-op"
+    },
+    {
+      "id": "restore_denied",
+      "type": "failure",
+      "label": "Restore Rejected",
+      "sublabel": "no edit capability or version conflict",
+      "tag": "stays archived"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "active-archived",
+      "from": "active",
+      "to": "archived",
+      "label": "archive",
+      "note": "same archivedAt; refs removed; unpublished"
+    },
+    {
+      "id": "archived-restored",
+      "from": "archived",
+      "to": "restored",
+      "label": "restore",
+      "variant": "emphasis",
+      "note": "clears archivedAt; no refs or republish"
+    },
+    {
+      "id": "archived-cleanup",
+      "from": "archived",
+      "to": "cleanup_pending",
+      "label": "schedule cleanup",
+      "note": "30-day delay; dedup id + archivedAt"
+    },
+    {
+      "id": "cleanup-deleted",
+      "from": "cleanup_pending",
+      "to": "permanently_deleted",
+      "label": "30 days elapsed",
+      "variant": "emphasis",
+      "note": "same archivedAt re-check; remove subtree"
+    },
+    {
+      "id": "cleanup-skip",
+      "from": "cleanup_pending",
+      "to": "cleanup_skipped",
+      "label": "stale",
+      "variant": "dashed"
+    },
+    {
+      "id": "archived-manual-delete",
+      "from": "archived",
+      "to": "permanently_deleted",
+      "label": "DELETE ?version=",
+      "variant": "security",
+      "note": "archived only; full subtree"
+    },
+    {
+      "id": "archived-restore-denied",
+      "from": "archived",
+      "to": "restore_denied",
+      "label": "restore fails",
+      "variant": "security"
+    },
+    {
+      "id": "restored-rearchive",
+      "from": "restored",
+      "to": "archived",
+      "label": "archive again",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Archive Side Effects",
+      "items": [
+        "Archiving sets the same archivedAt on the root and every descendant",
+        "Subdocument reference blocks are removed from parent and external referencing documents",
+        "The published subtree is unpublished: published rows are deleted and the root is marked unpublished"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Trash And Retention",
+      "items": [
+        "Trash lists only top-level archived documents the caller can view, paginated by archive time",
+        "Restore and permanent delete act on the whole subtree",
+        "Cleanup is scheduled 30 days after archive and deduplicated by document id and archivedAt"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Restore Does Not Undo Side Effects",
+      "items": [
+        "Restore clears archivedAt on the root and descendants under optimistic version checking",
+        "Removed subdocument reference blocks are not re-inserted into parent or external documents",
+        "Restored documents are not republished automatically; published rows remain removed",
+        "The cleanup job performs no audit recording"
+      ]
+    }
+  ]
+}

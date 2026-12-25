@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Subscription Entitlement Gates",
+    "output": "subscription-entitlement-gates.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Stored Inputs" },
+    { "label": "Billing Summary" },
+    { "label": "Effective Entitlements" },
+    { "label": "Product Gates" },
+    { "label": "Gate Outcomes" }
+  ],
+  "nodes": [
+    {
+      "id": "sub_record",
+      "type": "database",
+      "label": "Subscription",
+      "sublabel": "stored plan + status",
+      "stage": 0,
+      "row": 0
+    },
+    {
+      "id": "billable_members",
+      "type": "database",
+      "label": "Billable Members",
+      "sublabel": "seatCount",
+      "stage": 0,
+      "row": 1
+    },
+    {
+      "id": "active_docs",
+      "type": "database",
+      "label": "Active Documents",
+      "sublabel": "non-archived content_json",
+      "stage": 0,
+      "row": 2
+    },
+    {
+      "id": "summary",
+      "type": "backend",
+      "label": "Billing Summary",
+      "sublabel": "getSummary(workspaceId)",
+      "stage": 1,
+      "row": 1
+    },
+    {
+      "id": "free_solo",
+      "type": "backend",
+      "label": "Free · 1 Seat",
+      "sublabel": "unlimited blocks",
+      "stage": 2,
+      "row": 0
+    },
+    {
+      "id": "free_team",
+      "type": "backend",
+      "label": "Free · 2+ Seats",
+      "sublabel": "limit = 1,000 blocks",
+      "stage": 2,
+      "row": 1
+    },
+    {
+      "id": "plus_plan",
+      "type": "backend",
+      "label": "Plus Plan",
+      "sublabel": "unlimited blocks",
+      "stage": 2,
+      "row": 2
+    },
+    {
+      "id": "trial_pool",
+      "type": "backend",
+      "label": "AI Trial Pool",
+      "sublabel": "10 + 5 × seatCount",
+      "stage": 2,
+      "row": 3
+    },
+    {
+      "id": "business_ai",
+      "type": "backend",
+      "label": "Business Plan",
+      "sublabel": "blocks + AI bypass",
+      "stage": 2,
+      "row": 4
+    },
+    {
+      "id": "block_gate",
+      "type": "backend",
+      "label": "Block Creation Gate",
+      "sublabel": "net-new blocks vs limit",
+      "stage": 3,
+      "row": 1
+    },
+    {
+      "id": "ai_gate",
+      "type": "backend",
+      "label": "AI Response Gate",
+      "sublabel": "reserve before call",
+      "stage": 3,
+      "row": 4
+    },
+    {
+      "id": "block_allow",
+      "type": "backend",
+      "label": "Allow New Blocks",
+      "sublabel": "delta = 0 or within limit",
+      "stage": 4,
+      "row": 0
+    },
+    {
+      "id": "block_deny",
+      "type": "security",
+      "label": "Deny Block Limit",
+      "sublabel": "403 workspace_block_limit_reached",
+      "stage": 4,
+      "row": 1
+    },
+    {
+      "id": "ai_reserve",
+      "type": "backend",
+      "label": "Reserve Or Bypass",
+      "sublabel": "reserved row or null",
+      "stage": 4,
+      "row": 3
+    },
+    {
+      "id": "ai_deny",
+      "type": "security",
+      "label": "Deny AI Limit",
+      "sublabel": "403 ai_response_limit_reached",
+      "stage": 4,
+      "row": 4
+    }
+  ],
+  "flows": [
+    {
+      "id": "sub-to-summary",
+      "from": "sub_record",
+      "to": "summary",
+      "label": "plan + status",
+      "variant": "emphasis"
+    },
+    {
+      "id": "members-to-summary",
+      "from": "billable_members",
+      "to": "summary",
+      "label": "seatCount"
+    },
+    {
+      "id": "docs-to-summary",
+      "from": "active_docs",
+      "to": "summary",
+      "label": "blockCount"
+    },
+    {
+      "id": "summary-free-solo",
+      "from": "summary",
+      "to": "free_solo",
+      "label": "free, 1 seat",
+      "variant": "emphasis"
+    },
+    {
+      "id": "summary-free-team",
+      "from": "summary",
+      "to": "free_team",
+      "label": "free, 2+ seats",
+      "variant": "emphasis"
+    },
+    {
+      "id": "summary-plus",
+      "from": "summary",
+      "to": "plus_plan",
+      "label": "plan plus"
+    },
+    {
+      "id": "summary-trial",
+      "from": "summary",
+      "to": "trial_pool",
+      "label": "seatCount"
+    },
+    {
+      "id": "summary-business",
+      "from": "summary",
+      "to": "business_ai",
+      "label": "plan business"
+    },
+    {
+      "id": "solo-to-block-gate",
+      "from": "free_solo",
+      "to": "block_gate",
+      "label": "unlimited"
+    },
+    {
+      "id": "team-to-block-gate",
+      "from": "free_team",
+      "to": "block_gate",
+      "label": "1,000 limit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "plus-to-block-gate",
+      "from": "plus_plan",
+      "to": "block_gate",
+      "label": "unlimited"
+    },
+    {
+      "id": "trial-to-ai-gate",
+      "from": "trial_pool",
+      "to": "ai_gate",
+      "label": "allowance"
+    },
+    {
+      "id": "business-to-ai-gate",
+      "from": "business_ai",
+      "to": "ai_gate",
+      "label": "bypass",
+      "variant": "emphasis"
+    },
+    {
+      "id": "block-gate-allow",
+      "from": "block_gate",
+      "to": "block_allow",
+      "label": "within limit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "block-gate-deny",
+      "from": "block_gate",
+      "to": "block_deny",
+      "label": "over 1,000",
+      "variant": "security"
+    },
+    {
+      "id": "ai-gate-reserve",
+      "from": "ai_gate",
+      "to": "ai_reserve",
+      "label": "reservation",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ai-gate-deny",
+      "from": "ai_gate",
+      "to": "ai_deny",
+      "label": "exhausted",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Effective Entitlement Rules",
+      "items": [
+        "Free with one billable member keeps unlimited blocks; Free with two or more billable members gets a 1,000-block limit",
+        "Plus and Business plans keep unlimited blocks",
+        "Status is returned by the summary but does not branch block entitlement calculation"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Block Gate",
+      "items": [
+        "Only net-new block growth is compared with blockCount + blockLimit",
+        "Existing content stays readable and editable after a workspace becomes over limit or downgraded",
+        "Denial is 403 workspace_block_limit_reached with plan, block_count, block_limit, and upgrade_available"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "AI Gate",
+      "items": [
+        "Free and Plus share the AI trial pool with allowance 10 + 5 × billable seats; usage counts consumed plus unexpired reserved reservations",
+        "Business bypasses trial reservations entirely",
+        "Exhausting the pool denies with 403 ai_response_limit_reached and remaining_responses 0"
+      ]
+    }
+  ]
+}

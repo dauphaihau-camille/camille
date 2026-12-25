@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Duplicate Document",
+    "output": "duplicate-document.html",
+    "locale": "en",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "editor", "type": "external", "label": "Editor", "sublabel": "toolbar / tree" },
+    { "id": "actionUi", "type": "frontend", "label": "Doc Actions", "sublabel": "Duplicate" },
+    { "id": "duplicateApi", "type": "backend", "label": "Duplicate API", "sublabel": "POST duplicate" },
+    { "id": "accessResolver", "type": "security", "label": "Access Check", "sublabel": "canEdit" },
+    { "id": "treeService", "type": "backend", "label": "Tree Service", "sublabel": "subtree + titles" },
+    { "id": "commandRepo", "type": "database", "label": "Doc Repo", "sublabel": "transaction" },
+    { "id": "subdocContent", "type": "backend", "label": "Subdoc Content", "sublabel": "reference remap" },
+    { "id": "audit", "type": "backend", "label": "Audit", "sublabel": "document.created" }
+  ],
+  "segments": [
+    { "from": 148, "to": 250, "label": "Authorize + load active subtree" },
+    { "from": 260, "to": 425, "label": "Duplicate subtree + remap references" },
+    { "from": 435, "to": 685, "label": "Insert root block in parent" },
+    { "from": 695, "to": 890, "label": "Sync refs + audit" }
+  ],
+  "messages": [
+    { "id": "duplicate-click", "from": "editor", "to": "actionUi", "y": 160, "label": "Duplicate", "variant": "emphasis" },
+    { "id": "duplicate-request", "from": "actionUi", "to": "duplicateApi", "y": 195, "label": "POST /documents/:id/duplicate", "variant": "emphasis" },
+    { "id": "find-source", "from": "duplicateApi", "to": "commandRepo", "y": 230, "label": "find source + workspace" },
+    { "id": "check-edit", "from": "duplicateApi", "to": "accessResolver", "y": 265, "label": "resolve canEdit" },
+    { "id": "edit-denied", "from": "accessResolver", "to": "duplicateApi", "y": 300, "label": "permission denied", "variant": "security" },
+    { "id": "archived-guard", "from": "duplicateApi", "to": "actionUi", "y": 335, "label": "archived source rejected", "variant": "security" },
+    { "id": "load-subtree", "from": "duplicateApi", "to": "treeService", "y": 370, "label": "findActiveSubtreeDocuments" },
+    { "id": "subtree-return", "from": "treeService", "to": "duplicateApi", "y": 405, "label": "active subtree root + descendants", "variant": "return" },
+    { "id": "begin-transaction", "from": "duplicateApi", "to": "commandRepo", "y": 440, "label": "withTransaction", "variant": "emphasis" },
+    { "id": "create-duplicates", "from": "duplicateApi", "to": "commandRepo", "y": 475, "label": "create duplicate per original" },
+    { "id": "title-suffix", "from": "duplicateApi", "to": "treeService", "y": 510, "label": "buildDuplicateTitle" },
+    { "id": "root-sort-key", "from": "duplicateApi", "to": "treeService", "y": 550, "label": "resolveSortKeyForCreate" },
+    { "id": "remap-refs", "from": "duplicateApi", "to": "subdocContent", "y": 585, "label": "replaceReferencesInContent" },
+    { "id": "recompute-search", "from": "duplicateApi", "to": "subdocContent", "y": 625, "label": "recompute searchText" },
+    { "id": "insert-parent-block", "from": "duplicateApi", "to": "subdocContent", "y": 660, "label": "appendSubdocBlock into parent", "variant": "emphasis" },
+    { "id": "save-documents", "from": "duplicateApi", "to": "commandRepo", "y": 700, "label": "saveDocuments(duplicates + parent)" },
+    { "id": "sync-refs", "from": "duplicateApi", "to": "commandRepo", "y": 735, "label": "sync subdoc refs + flush" },
+    { "id": "commit", "from": "commandRepo", "to": "duplicateApi", "y": 770, "label": "duplicated subtree committed", "variant": "return" },
+    { "id": "record-audit", "from": "duplicateApi", "to": "audit", "y": 805, "label": "record document.created" },
+    { "id": "reload-root", "from": "duplicateApi", "to": "commandRepo", "y": 840, "label": "reload duplicated root" },
+    { "id": "duplicate-return", "from": "duplicateApi", "to": "actionUi", "y": 875, "label": "duplicated root summary", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "actionUi", "from": 154, "to": 205, "type": "frontend" },
+    { "participant": "duplicateApi", "from": 189, "to": 885, "type": "backend" },
+    { "participant": "accessResolver", "from": 259, "to": 310, "type": "security" },
+    { "participant": "commandRepo", "from": 224, "to": 242, "type": "database" },
+    { "participant": "commandRepo", "from": 434, "to": 780, "type": "database" },
+    { "participant": "commandRepo", "from": 834, "to": 852, "type": "database" },
+    { "participant": "treeService", "from": 364, "to": 410, "type": "backend" },
+    { "participant": "treeService", "from": 504, "to": 560, "type": "backend" },
+    { "participant": "subdocContent", "from": 579, "to": 630, "type": "backend" },
+    { "participant": "subdocContent", "from": 654, "to": 670, "type": "backend" },
+    { "participant": "audit", "from": 799, "to": 815, "type": "backend" }
+  ],
+  "cards": [
+    {
+      "dot": "amber",
+      "title": "Source Guards",
+      "items": [
+        "Duplication requires edit capability on the source document",
+        "Archived documents cannot be duplicated",
+        "Only the active subtree is duplicated; the source root keeps its parent and teamspace"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Title And Reference Remap",
+      "items": [
+        "Titles append (1), or increment an existing numeric suffix such as (2) to (3)",
+        "Subdocument references inside duplicated content are remapped to the new duplicate ids",
+        "Missing child blocks are appended so every duplicated child is reachable",
+        "Each duplicate is owned by the caller and the root gets a new sort key"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Parent Placement And Audit",
+      "items": [
+        "The duplicated root is inserted as a subdocument block in the source parent when one exists",
+        "Subdocument references are synced for every duplicate and the parent",
+        "Each duplicate records document.created with duplicatedFromDocumentId"
+      ]
+    }
+  ]
+}

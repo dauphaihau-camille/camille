@@ -1,0 +1,391 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Teamspace Access Model And Boundaries",
+    "subtitle": "Workspace → teamspaces → teamspace roles → document access resolver, with explicit missing surfaces",
+    "output": "teamspace-access.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "web_sidebar",
+      "type": "frontend",
+      "label": "Teamspaces Sidebar",
+      "sublabel": "list teamspaces · create dialog",
+      "tag": "create-only web surface",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "api_ts",
+      "type": "backend",
+      "label": "Teamspace API",
+      "sublabel": "GET/POST workspace teamspaces · PATCH teamspace",
+      "tag": "update endpoint not wired in web",
+      "pos": [
+        320,
+        60
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "workspace",
+      "type": "backend",
+      "label": "Workspace",
+      "sublabel": "slug · version · owner/admin/member",
+      "tag": "collaboration boundary",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "ts_open",
+      "type": "backend",
+      "label": "Open Teamspace",
+      "sublabel": "access_mode = open",
+      "tag": "default access mode",
+      "pos": [
+        40,
+        340
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "ts_restricted",
+      "type": "backend",
+      "label": "Restricted Teamspace",
+      "sublabel": "access_mode = restricted",
+      "tag": "members only",
+      "pos": [
+        280,
+        340
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "ts_members",
+      "type": "database",
+      "label": "teamspace_members",
+      "sublabel": "teamspace_id · user_id · role",
+      "tag": "persistence + seed only",
+      "pos": [
+        540,
+        340
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "role_viewer",
+      "type": "security",
+      "label": "Viewer",
+      "sublabel": "role = viewer → view",
+      "tag": "teamspace role",
+      "pos": [
+        40,
+        480
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "role_editor",
+      "type": "security",
+      "label": "Editor",
+      "sublabel": "role = editor → edit",
+      "tag": "teamspace role",
+      "pos": [
+        260,
+        480
+      ],
+      "size": [
+        180,
+        64
+      ]
+    },
+    {
+      "id": "role_manager",
+      "type": "security",
+      "label": "Manager",
+      "sublabel": "role = manager → manage + update metadata",
+      "tag": "teamspace role",
+      "pos": [
+        480,
+        480
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "resolver",
+      "type": "backend",
+      "label": "DocumentAccessResolver",
+      "sublabel": "strongest permission wins",
+      "tag": "document access policy",
+      "pos": [
+        300,
+        620
+      ],
+      "size": [
+        220,
+        64
+      ]
+    },
+    {
+      "id": "teamspace_doc",
+      "type": "backend",
+      "label": "Teamspace Document",
+      "sublabel": "accessScope = teamspace",
+      "tag": "document capability outcome",
+      "pos": [
+        600,
+        620
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "gap_membership",
+      "type": "external",
+      "label": "Teamspace Member Management",
+      "sublabel": "no add / update / remove API or UI",
+      "tag": "absent",
+      "pos": [
+        640,
+        200
+      ],
+      "size": [
+        200,
+        64
+      ]
+    },
+    {
+      "id": "gap_update",
+      "type": "external",
+      "label": "Web Teamspace Update",
+      "sublabel": "updateTeamspace client exists but is unused",
+      "tag": "absent in web",
+      "pos": [
+        640,
+        60
+      ],
+      "size": [
+        200,
+        64
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Workspace collaboration boundary",
+      "wraps": [
+        "workspace",
+        "ts_open",
+        "ts_restricted",
+        "ts_members"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Teamspace role ladder",
+      "wraps": [
+        "role_viewer",
+        "role_editor",
+        "role_manager"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Explicit implementation gaps",
+      "wraps": [
+        "gap_membership",
+        "gap_update"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "sidebar-list-create",
+      "from": "web_sidebar",
+      "to": "api_ts",
+      "label": "GET list · POST create",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-workspace-role",
+      "from": "api_ts",
+      "to": "workspace",
+      "label": "create: owner/admin · update: owner/admin or manager"
+    },
+    {
+      "id": "workspace-open",
+      "from": "workspace",
+      "to": "ts_open",
+      "label": "contains teamspace"
+    },
+    {
+      "id": "workspace-restricted",
+      "from": "workspace",
+      "to": "ts_restricted",
+      "label": "contains teamspace"
+    },
+    {
+      "id": "open-default-viewer",
+      "from": "ts_open",
+      "to": "role_viewer",
+      "label": "non-member default",
+      "variant": "dashed"
+    },
+    {
+      "id": "restricted-viewer",
+      "from": "ts_restricted",
+      "to": "role_viewer"
+    },
+    {
+      "id": "restricted-editor",
+      "from": "ts_restricted",
+      "to": "role_editor"
+    },
+    {
+      "id": "restricted-manager",
+      "from": "ts_restricted",
+      "to": "role_manager"
+    },
+    {
+      "id": "members-viewer",
+      "from": "ts_members",
+      "to": "role_viewer",
+      "label": "role = viewer"
+    },
+    {
+      "id": "members-editor",
+      "from": "ts_members",
+      "to": "role_editor",
+      "label": "role = editor"
+    },
+    {
+      "id": "members-manager",
+      "from": "ts_members",
+      "to": "role_manager",
+      "label": "role = manager"
+    },
+    {
+      "id": "viewer-resolver",
+      "from": "role_viewer",
+      "to": "resolver",
+      "label": "view",
+      "variant": "emphasis"
+    },
+    {
+      "id": "editor-resolver",
+      "from": "role_editor",
+      "to": "resolver",
+      "label": "edit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "manager-resolver",
+      "from": "role_manager",
+      "to": "resolver",
+      "label": "manage",
+      "variant": "emphasis"
+    },
+    {
+      "id": "resolver-document",
+      "from": "resolver",
+      "to": "teamspace_doc",
+      "label": "canView · canEdit · canManageAccess"
+    },
+    {
+      "id": "api-missing-membership-admin",
+      "from": "api_ts",
+      "to": "gap_membership",
+      "label": "no membership endpoints",
+      "variant": "dashed"
+    },
+    {
+      "id": "members-persistence-only",
+      "from": "ts_members",
+      "to": "gap_membership",
+      "label": "seed / persistence only",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-update-unwired",
+      "from": "api_ts",
+      "to": "gap_update",
+      "label": "PATCH exists; web never calls",
+      "variant": "dashed"
+    },
+    {
+      "id": "sidebar-create-only",
+      "from": "web_sidebar",
+      "to": "gap_update",
+      "label": "no edit or access-mode UI",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Teamspace Access Resolution",
+      "items": [
+        "An open teamspace gives a workspace member the viewer default even without explicit teamspace membership",
+        "A restricted teamspace grants nothing to non-members; explicit teamspace membership supplies viewer, editor, or manager",
+        "Viewer maps to view, editor maps to edit, and manager maps to manage",
+        "DocumentAccessResolver combines teamspace permission with grants and workspace-member access; the strongest permission wins",
+        "Workspace owners and admins can edit and manage access on teamspace documents"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Workspace Role Interaction",
+      "items": [
+        "Workspace owners and admins can create teamspaces",
+        "Workspace owners and admins can update teamspaces, and a teamspace manager can update metadata without being a workspace owner or admin",
+        "Teamspace roles are consumed by document access and navigation resolution",
+        "Teamspace management currently covers list, create, and update only"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Explicit Implementation Gaps",
+      "items": [
+        "No teamspace member add, update, role change, or removal API and no web UI for managing teamspace membership",
+        "teamspace_members persists roles and demo seeds populate them, but that is not a management API surface",
+        "The teamspace update endpoint exists in the API and shared client, but the web app does not call updateTeamspace",
+        "Teamspace deletion has no API or web UI"
+      ]
+    }
+  ]
+}

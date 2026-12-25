@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Email Code Auth",
+    "output": "email-code-auth.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "visitor", "type": "external", "label": "Visitor", "sublabel": "browser" },
+    { "id": "web", "type": "frontend", "label": "Web /login", "sublabel": "email-code" },
+    { "id": "client", "type": "external", "label": "API Client", "sublabel": "signup intent" },
+    { "id": "api", "type": "backend", "label": "Auth API", "sublabel": "/v1/auth/email" },
+    { "id": "codes", "type": "database", "label": "Challenges", "sublabel": "hashed · 10m" },
+    { "id": "mail", "type": "messagebus", "label": "Notifications", "sublabel": "async email" },
+    { "id": "users", "type": "database", "label": "Users", "sublabel": "user accounts" },
+    { "id": "cookies", "type": "database", "label": "Auth Cookies", "sublabel": "session cookies" }
+  ],
+  "segments": [
+    { "from": 146, "to": 332, "label": "Start challenge · web login intent" },
+    { "from": 340, "to": 496, "label": "Resend · 30s cooldown + expiry" },
+    { "from": 508, "to": 792, "label": "Verify login code + session" },
+    { "from": 806, "to": 1120, "label": "API-only signup intent" }
+  ],
+  "messages": [
+    { "id": "enter-email", "from": "visitor", "to": "web", "y": 162, "label": "enter email on /login", "variant": "emphasis" },
+    { "id": "start-login", "from": "web", "to": "api", "y": 196, "label": "POST /v1/auth/email/start · intent: login" },
+    { "id": "store-code", "from": "api", "to": "codes", "y": 224, "label": "invalidate active challenges + store hashed 6-digit code" },
+    { "id": "send-code", "from": "api", "to": "mail", "y": 254, "label": "send sign-in code email", "variant": "dashed" },
+    { "id": "start-response", "from": "api", "to": "web", "y": 284, "label": "200 challenge_id + expires_in_seconds", "variant": "return" },
+    { "id": "show-code-form", "from": "web", "to": "visitor", "y": 314, "label": "6-digit input + 30s resend cooldown", "variant": "return" },
+    { "id": "resend-click", "from": "visitor", "to": "web", "y": 350, "label": "resend after cooldown" },
+    { "id": "resend-start", "from": "web", "to": "api", "y": 382, "label": "POST /v1/auth/email/start · intent: login", "variant": "dashed" },
+    { "id": "resend-store", "from": "api", "to": "codes", "y": 410, "label": "invalidate previous challenge + store new code" },
+    { "id": "resend-mail", "from": "api", "to": "mail", "y": 440, "label": "send replacement code email", "variant": "dashed" },
+    { "id": "resend-response", "from": "api", "to": "web", "y": 470, "label": "200 new challenge_id", "variant": "return" },
+    { "id": "enter-code", "from": "visitor", "to": "web", "y": 522, "label": "enter 6-digit code", "variant": "emphasis" },
+    { "id": "verify-login", "from": "web", "to": "api", "y": 556, "label": "POST /v1/auth/email/verify · intent: login", "variant": "emphasis" },
+    { "id": "consume-code", "from": "api", "to": "codes", "y": 584, "label": "consume challenge; reject consumed, expired, or wrong hash" },
+    { "id": "code-result", "from": "codes", "to": "api", "y": 612, "label": "challenge or error", "variant": "return" },
+    { "id": "require-account", "from": "api", "to": "users", "y": 648, "label": "login intent requires existing account" },
+    { "id": "account-result", "from": "users", "to": "api", "y": 680, "label": "active account; mark email verified if absent", "variant": "return" },
+    { "id": "login-cookies", "from": "api", "to": "cookies", "y": 712, "label": "issue session + Set-Cookie accessToken/refreshToken", "variant": "security" },
+    { "id": "login-response", "from": "api", "to": "web", "y": 744, "label": "200 auth response + user", "variant": "return" },
+    { "id": "login-redirect", "from": "web", "to": "visitor", "y": 776, "label": "safe Post-Login Redirect", "variant": "return" },
+    { "id": "api-start-signup", "from": "client", "to": "api", "y": 820, "label": "POST /v1/auth/email/start · intent: signup" },
+    { "id": "signup-store", "from": "api", "to": "codes", "y": 848, "label": "invalidate active challenges + store new code" },
+    { "id": "signup-mail", "from": "api", "to": "mail", "y": 878, "label": "send sign-up code email", "variant": "dashed" },
+    { "id": "signup-start-response", "from": "api", "to": "client", "y": 908, "label": "200 challenge_id + expires_in_seconds", "variant": "return" },
+    { "id": "api-verify-signup", "from": "client", "to": "api", "y": 950, "label": "POST /v1/auth/email/verify · intent: signup + display_name", "variant": "emphasis" },
+    { "id": "signup-consume", "from": "api", "to": "codes", "y": 978, "label": "consume single-use challenge" },
+    { "id": "signup-conflict", "from": "api", "to": "users", "y": 1010, "label": "reject existing account" },
+    { "id": "signup-create", "from": "api", "to": "users", "y": 1042, "label": "create active member + verified email; emit user.created", "variant": "emphasis" },
+    { "id": "signup-cookies", "from": "api", "to": "cookies", "y": 1074, "label": "issue session + Set-Cookie", "variant": "security" },
+    { "id": "signup-response", "from": "api", "to": "client", "y": 1106, "label": "200 auth response + user", "variant": "return" }
+  ],
+  "activations": [
+    { "participant": "web", "from": 156, "to": 784, "type": "frontend" },
+    { "participant": "api", "from": 190, "to": 306, "type": "backend" },
+    { "participant": "api", "from": 376, "to": 486, "type": "backend" },
+    { "participant": "api", "from": 550, "to": 760, "type": "backend" },
+    { "participant": "api", "from": 814, "to": 1112, "type": "backend" },
+    { "participant": "codes", "from": 218, "to": 228, "type": "database" },
+    { "participant": "codes", "from": 404, "to": 414, "type": "database" },
+    { "participant": "codes", "from": 578, "to": 616, "type": "database" },
+    { "participant": "codes", "from": 842, "to": 852, "type": "database" },
+    { "participant": "codes", "from": 972, "to": 982, "type": "database" },
+    { "participant": "mail", "from": 248, "to": 258, "type": "messagebus" },
+    { "participant": "mail", "from": 434, "to": 444, "type": "messagebus" },
+    { "participant": "mail", "from": 872, "to": 882, "type": "messagebus" },
+    { "participant": "users", "from": 642, "to": 684, "type": "database" },
+    { "participant": "users", "from": 1004, "to": 1046, "type": "database" },
+    { "participant": "cookies", "from": 706, "to": 716, "type": "database" },
+    { "participant": "cookies", "from": 1068, "to": 1078, "type": "database" },
+    { "participant": "client", "from": 814, "to": 1108, "type": "external" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Web /login Exposes Login Intent Only",
+      "items": [
+        "Email-Code Login is the default surface on /login; start sends a 6-digit code through the notification service and returns a challenge id",
+        "Verify requires an existing account for login intent (404 EMAIL_AUTH_ACCOUNT_NOT_FOUND) and marks an unverified existing email verified",
+        "The code form shows a 30-second resend cooldown; resend calls the same start endpoint and invalidates the previous active challenge",
+        "/signup is Password Signup; there is no web Email-Code Signup surface"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Signup Intent Is API-Only",
+      "items": [
+        "The same email/start and email/verify endpoints accept intent: 'signup' for API clients only",
+        "Signup intent rejects an existing account with 409 EMAIL_ALREADY_REGISTERED",
+        "A successful signup creates an active member with the optional display name and verified email, emits user.created, and issues a session"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Challenge Lifecycle",
+      "items": [
+        "The 6-digit code is hashed at rest, valid for 10 minutes, and consumed before the login/signup intent account check",
+        "Invalid, reused, or expired codes fail with INVALID_EMAIL_LOGIN_CODE or EMAIL_LOGIN_CODE_EXPIRED; inactive users fail with INACTIVE_USER",
+        "Starting or resending invalidates all active challenges for the email; email start/verify are rate limited (429 RATE_LIMIT_EXCEEDED)"
+      ]
+    }
+  ]
+}

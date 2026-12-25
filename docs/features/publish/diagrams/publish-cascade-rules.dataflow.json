@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Publish Cascade Rules",
+    "subtitle": "Active document subtree + public_access_override filtering → published rows",
+    "output": "publish-cascade-rules.html",
+    "quality_profile": "showcase"
+  },
+  "stages": [
+    { "label": "Active Subtree" },
+    { "label": "Cascade Filter" },
+    { "label": "Branch Outcome" },
+    { "label": "Published Rows" }
+  ],
+  "nodes": [
+    {
+      "id": "subtree",
+      "type": "database",
+      "label": "Active Subtree",
+      "sublabel": "root + descendants",
+      "tag": "archived_at IS NULL",
+      "stage": 0,
+      "row": 2
+    },
+    {
+      "id": "cascade_filter",
+      "type": "security",
+      "label": "Cascade Filter",
+      "sublabel": "filterCascadePublishedDocuments()",
+      "tag": "preorder walk",
+      "stage": 1,
+      "row": 2,
+      "width": 190
+    },
+    {
+      "id": "included_branch",
+      "type": "backend",
+      "label": "Included Branch",
+      "sublabel": "Root, Child A, Grandchild A",
+      "tag": "published",
+      "stage": 2,
+      "row": 0,
+      "width": 190
+    },
+    {
+      "id": "excluded_branch",
+      "type": "security",
+      "label": "Excluded Branch",
+      "sublabel": "Child B + Grandchild B",
+      "tag": "no published row",
+      "stage": 2,
+      "row": 3,
+      "width": 190
+    },
+    {
+      "id": "published_table",
+      "type": "database",
+      "label": "published_documents",
+      "sublabel": "unique per document_id",
+      "tag": "PostgreSQL",
+      "stage": 3,
+      "row": 2,
+      "width": 190
+    }
+  ],
+  "flows": [
+    {
+      "id": "walk-subtree",
+      "from": "subtree",
+      "to": "cascade_filter",
+      "label": "walk active subtree",
+      "variant": "emphasis",
+      "classification": "subtree input"
+    },
+    {
+      "id": "include-branch",
+      "from": "cascade_filter",
+      "to": "included_branch",
+      "label": "include branch",
+      "variant": "emphasis",
+      "classification": "included branch"
+    },
+    {
+      "id": "exclude-branch",
+      "from": "cascade_filter",
+      "to": "excluded_branch",
+      "label": "skip branch",
+      "variant": "security",
+      "classification": "excluded branch"
+    },
+    {
+      "id": "persist-included",
+      "from": "included_branch",
+      "to": "published_table",
+      "label": "insert / reuse rows",
+      "classification": "published row"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Included Branch",
+      "items": [
+        "Active subtree starts at the root and walks children breadth-first with archived_at IS NULL",
+        "A document with no excluded ancestor and public_access_override not equal to 'unpublished' is included",
+        "Example: Root, Child A, and Grandchild A are included through included parents",
+        "Included documents get a published_documents row when missing; existing rows are reused"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Skipped Branch Cuts All Descendants",
+      "items": [
+        "public_access_override = 'unpublished' adds the document id to excludedDocumentIds and excludes it from publish",
+        "Any descendant whose parent id is in excludedDocumentIds is excluded too, even with no override of its own",
+        "Example: Child B with override = 'unpublished' skips Child B and Grandchild B even though Grandchild B has no override",
+        "Excluded documents keep no published row from this publish pass"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Override Boundary",
+      "items": [
+        "Publishing the root clears the root's publicAccessOverride before filtering",
+        "Descendant overrides are not cleared by publishing the root",
+        "Republishing root only publishes branches that are not under an unpublished override"
+      ]
+    }
+  ]
+}
